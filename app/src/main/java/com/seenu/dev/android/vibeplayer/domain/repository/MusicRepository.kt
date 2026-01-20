@@ -31,4 +31,6 @@ interface MusicRepository {
 
     suspend fun isPlaylistExists(playlistName: String): Boolean
 
+    suspend fun addSongsToPlaylist(playlistId: Long, songIds: Set<Long>)
+
 }

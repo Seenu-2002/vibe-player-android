@@ -1,5 +1,6 @@
 package com.seenu.dev.android.vibeplayer.presentation.playlist
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -7,17 +8,22 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -29,15 +35,35 @@ import com.seenu.dev.android.vibeplayer.presentation.design_system.dimension.Loc
 import com.seenu.dev.android.vibeplayer.presentation.search.TrackSearchBar
 import com.seenu.dev.android.vibeplayer.presentation.theme.bodyLargeMedium
 import org.koin.androidx.compose.koinViewModel
+import org.koin.core.parameter.parametersOf
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AddSongsToPlaylistScreen(playlistId: Long, onBackPress: () -> Unit) {
-    val viewModel: AddSongsToPlaylistViewModel = koinViewModel()
+fun AddSongsToPlaylistScreen(playlistId: Long, onNavigateUp: () -> Unit) {
+    val viewModel: AddSongsToPlaylistViewModel = koinViewModel(
+        parameters = { parametersOf(playlistId) }
+    )
 
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val horizontalPadding =
         LocalDimensions.current.musicListScreenDimensions.horizontalPadding
+    val focusRequester = remember {
+        FocusRequester()
+    }
+
+    LaunchedEffect(viewModel) {
+        focusRequester.requestFocus()
+    }
+
+    LaunchedEffect(viewModel) {
+        viewModel.sideEffect.collect { sideEffect ->
+            when (sideEffect) {
+                is AddSongsSideEffect.OnSongsAdded -> {
+                    onNavigateUp()
+                }
+            }
+        }
+    }
 
     Scaffold(
         modifier = Modifier.fillMaxWidth(),
@@ -47,8 +73,8 @@ fun AddSongsToPlaylistScreen(playlistId: Long, onBackPress: () -> Unit) {
             } else {
                 pluralStringResource(
                     R.plurals.selected,
-                    uiState.tracks.size,
-                    uiState.tracks.size
+                    uiState.selectedSongIds.size,
+                    uiState.selectedSongIds.size
                 )
             }
             CenterAlignedTopAppBar(
@@ -61,13 +87,17 @@ fun AddSongsToPlaylistScreen(playlistId: Long, onBackPress: () -> Unit) {
                 },
                 navigationIcon = {
                     VibePlayerNavIconButton(
-                        onClick = onBackPress
+                        onClick = onNavigateUp
                     )
                 }
             )
         }
-    ) {
-        Column(modifier = Modifier.fillMaxSize()) {
+    ) { innerPadding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+        ) {
             TrackSearchBar(
                 text = uiState.searchQuery,
                 onValueChange = { query ->
@@ -76,7 +106,8 @@ fun AddSongsToPlaylistScreen(playlistId: Long, onBackPress: () -> Unit) {
                 onClear = {
                     viewModel.onIntent(AddSongsIntent.OnSearchQueryChange(""))
                 },
-                modifier = Modifier.fillMaxWidth(1F)
+                modifier = Modifier.fillMaxWidth(1F),
+                focusRequester = focusRequester
             )
             Box(
                 modifier = Modifier
@@ -122,6 +153,26 @@ fun AddSongsToPlaylistScreen(playlistId: Long, onBackPress: () -> Unit) {
                                         )
                                     }
                                     .padding(horizontal = horizontalPadding / 2, vertical = 6.dp)
+                            )
+                        }
+                    }
+
+                    if (uiState.tracks.isNotEmpty()) {
+                        TextButton(
+                            onClick = {
+                                viewModel.onIntent(AddSongsIntent.AddSongsToPlaylist)
+                            }, colors = ButtonDefaults.textButtonColors(
+                                containerColor = MaterialTheme.colorScheme.primary
+                            ),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontalPadding)
+                                .align(Alignment.BottomCenter)
+                        ) {
+                            Text(
+                                text = stringResource(R.string.ok),
+                                style = MaterialTheme.typography.bodyLargeMedium,
+                                color = MaterialTheme.colorScheme.onPrimary,
                             )
                         }
                     }

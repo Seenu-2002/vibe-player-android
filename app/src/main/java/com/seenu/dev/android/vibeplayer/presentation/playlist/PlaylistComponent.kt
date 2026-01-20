@@ -1,7 +1,5 @@
 package com.seenu.dev.android.vibeplayer.presentation.playlist
 
-import android.R.attr.contentDescription
-import android.R.attr.text
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -13,7 +11,6 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -21,60 +18,88 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonColors
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.room.util.convertByteToUUID
-import coil3.compose.AsyncImagePainter.State.Empty.painter
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.seenu.dev.android.vibeplayer.R
 import com.seenu.dev.android.vibeplayer.domain.model.PlaylistWithSongsCount
+import com.seenu.dev.android.vibeplayer.presentation.design_system.CreatePlaylistBottomSheet
 import com.seenu.dev.android.vibeplayer.presentation.design_system.dimension.LocalDimensions
 import com.seenu.dev.android.vibeplayer.presentation.theme.VibePlayerTheme
 import com.seenu.dev.android.vibeplayer.presentation.theme.bodyLargeMedium
 import com.seenu.dev.android.vibeplayer.presentation.theme.bodyLargeRegular
 import com.seenu.dev.android.vibeplayer.presentation.theme.buttonHover
+import kotlinx.coroutines.flow.collectLatest
 import org.koin.androidx.compose.koinViewModel
-import org.koin.core.annotation.KoinApplication
 
 @Preview
 @Composable
 private fun PlaylistComponentPreview() {
     VibePlayerTheme {
-        PlaylistComponent(modifier = Modifier.fillMaxSize())
+        PlaylistComponent({ _, _ -> }, modifier = Modifier.fillMaxSize())
     }
 }
 
 @Composable
-fun PlaylistComponent(modifier: Modifier = Modifier) {
+fun PlaylistComponent(
+    openAddSongsToPlaylistScreen: (id: Long, name: String) -> Unit,
+    showSnackBar: (String) -> Unit = {},
+    modifier: Modifier = Modifier
+) {
     val viewModel: PlaylistViewModel = koinViewModel()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+    val context = LocalContext.current
+    LaunchedEffect(Unit) {
+        viewModel.sideEffect.collectLatest { sideEffect ->
+            when (sideEffect) {
+                is PlaylistScreenSideEffect.OnPlaylistCreated -> {
+                    openAddSongsToPlaylistScreen(
+                        sideEffect.id,
+                        sideEffect.name
+                    )
+                }
+
+                is PlaylistScreenSideEffect.ShowPlaylistAlreadyExistsMessage -> {
+                    showSnackBar(
+                        sideEffect.name
+                    )
+                }
+            }
+        }
+    }
 
     Column(modifier = modifier) {
         Row(
             modifier = Modifier
-                .padding(16.dp)
+                .padding(horizontal = 16.dp)
+                .padding(top = 16.dp)
                 .fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
                 text = pluralStringResource(
@@ -93,7 +118,11 @@ fun PlaylistComponent(modifier: Modifier = Modifier) {
                         color = MaterialTheme.colorScheme.buttonHover,
                         shape = CircleShape
                     )
+                    .clip(shape = CircleShape)
                     .clickable {
+                        viewModel.onIntent(
+                            PlaylistScreenIntent.OpenCreatePlaylistSheet
+                        )
                     }, contentAlignment = Alignment.Center
             ) {
                 Icon(
@@ -103,12 +132,50 @@ fun PlaylistComponent(modifier: Modifier = Modifier) {
             }
         }
 
+        val horizontalPadding = LocalDimensions.current.musicListScreenDimensions.horizontalPadding
         FavouritesPlaylistRow(
             songsCount = uiState.favouriteSongsCount,
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = horizontalPadding / 2, vertical = 6.dp)
+                .clip(
+                    MaterialTheme.shapes.medium
+                )
+                .clickable {
+
+                }
+                .padding(horizontal = horizontalPadding / 2, vertical = 6.dp)
         )
 
-        PlaylistList(playlists = uiState.playlists)
+        PlaylistList(playlists = uiState.playlists, onCreatePlaylist = {
+            viewModel.onIntent(
+                PlaylistScreenIntent.OpenCreatePlaylistSheet
+            )
+        })
+
+    }
+
+    if (uiState.openCreatePlaylistSheet) {
+        CreatePlaylistBottomSheet(
+            onDismissRequest = {
+                viewModel.onIntent(
+                    PlaylistScreenIntent.CloseCreatePlaylistSheet
+                )
+            },
+            playlistName = uiState.playlistName,
+            onCreate = {
+                viewModel.onIntent(
+                    PlaylistScreenIntent.CreatePlaylist(
+                        uiState.playlistName
+                    )
+                )
+            },
+            onNameChange = {
+                viewModel.onIntent(
+                    PlaylistScreenIntent.UpdatePlaylistName(it)
+                )
+            },
+        )
     }
 }
 
@@ -140,10 +207,11 @@ fun FavouritesPlaylistRow(songsCount: Int, modifier: Modifier = Modifier) {
 @Composable
 fun ColumnScope.PlaylistList(
     playlists: List<PlaylistWithSongsCount>,
-    onPlaylistClick: (Long) -> Unit = {}
+    onPlaylistClick: (Long) -> Unit = {},
+    onCreatePlaylist: () -> Unit = {}
 ) {
     Text(
-        text = stringResource(R.string.playlist_count, 12),
+        text = stringResource(R.string.playlist_count, playlists.size),
         style = MaterialTheme.typography.bodyLargeMedium,
         color = MaterialTheme.colorScheme.onSecondary,
         modifier = Modifier
@@ -189,6 +257,16 @@ fun ColumnScope.PlaylistList(
                 )
             }
         }
+        if (playlists.isEmpty()) {
+            item {
+                CreatePlaylistButton(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    onClick = onCreatePlaylist
+                )
+            }
+        }
     }
 }
 
@@ -224,8 +302,7 @@ fun PlaylistCard(
 ) {
     Row(
         modifier = modifier
-            .height(IntrinsicSize.Max)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .height(IntrinsicSize.Max),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {

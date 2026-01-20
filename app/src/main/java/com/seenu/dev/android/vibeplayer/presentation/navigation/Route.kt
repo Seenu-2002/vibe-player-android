@@ -25,4 +25,7 @@ sealed interface Route : NavKey {
     @Serializable
     data object TrackSearch : Route
 
+    @Serializable
+    data class AddSongsToPlaylist constructor(val playlistId: Long, val playlistName: String) : Route
+
 }

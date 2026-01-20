@@ -81,7 +81,7 @@ fun PlaylistSongsSwitcher(
                 modifier = Modifier
                     .weight(1f)
                     .clickable {
-                        onSelected(PlaylistSongsSwitcherTab.SONGS)
+                        onSelected(PlaylistSongsSwitcherTab.PLAYLISTS)
                     }, contentAlignment = Alignment.Center
             ) {
                 SwitchTab(

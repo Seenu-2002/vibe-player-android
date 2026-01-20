@@ -82,6 +82,13 @@ interface MusicDao {
     @Query("INSERT INTO playlist_song_cross_ref (playlistId, trackId) VALUES (:playlistId, :trackId)")
     suspend fun addTrackToPlaylist(playlistId: Long, trackId: Long)
 
+    @Transaction
+    suspend fun addTracksToPlaylist(playlistId: Long, trackIds: Set<Long>) {
+        trackIds.forEach { trackId ->
+            addTrackToPlaylist(playlistId, trackId)
+        }
+    }
+
     @Query("SELECT COUNT(*) FROM playlists WHERE name = :playlistName")
     suspend fun getPlaylistCountByName(playlistName: String): Long
 

@@ -76,4 +76,11 @@ class MusicRepositoryImpl constructor(
         return database.musicDao.isPlaylistExists(playlistName)
     }
 
+    override suspend fun addSongsToPlaylist(playlistId: Long, songIds: Set<Long>) {
+        return database.musicDao.addTracksToPlaylist(
+            playlistId = playlistId,
+            trackIds = songIds
+        )
+    }
+
 }
