@@ -6,8 +6,7 @@ import androidx.room.Query
 import androidx.room.Transaction
 import androidx.room.Upsert
 import com.seenu.dev.android.vibeplayer.data.model.MusicTrackEntity
-import com.seenu.dev.android.vibeplayer.data.model.PlaylistWithSongsCountEntity
-import com.seenu.dev.android.vibeplayer.data.model.PlaylistWithTracksEntity
+import com.seenu.dev.android.vibeplayer.data.model.PlaylistMetaEntity
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -66,20 +65,41 @@ interface MusicDao {
 
     @Transaction
     @Query("""
-        SELECT 
+        SELECT
             p.*,
-            COUNT(pc.trackId) AS songCount
+            COUNT(pc.trackId) AS songCount,
+    
+            t.trackId   AS firstTrack_trackId,
+            t.musicId   AS firstTrack_musicId,
+            t.name      AS firstTrack_name,
+            t.path      AS firstTrack_path,
+            t.artist    AS firstTrack_artist,
+            t.albumId   AS firstTrack_albumId,
+            t.album     AS firstTrack_album,
+            t.size      AS firstTrack_size,
+            t.duration  AS firstTrack_duration
+    
         FROM playlists p
-        LEFT JOIN playlist_song_cross_ref pc
+        LEFT JOIN playlist_track_cross_ref pc
             ON p.playlistId = pc.playlistId
+    
+        LEFT JOIN music_track_table t
+            ON t.trackId = (
+                SELECT pc2.trackId
+                FROM playlist_track_cross_ref pc2
+                WHERE pc2.playlistId = p.playlistId
+                ORDER BY pc2.trackId
+                LIMIT 1
+            )
+    
         GROUP BY p.playlistId
     """)
-    fun getAllPlaylistsWithCountFlow(): Flow<List<PlaylistWithSongsCountEntity>>
+    fun getAllPlaylistMetaFlow(): Flow<List<PlaylistMetaEntity>>
 
     @Query("INSERT INTO playlists (name) VALUES (:playlistName)")
     suspend fun createPlaylist(playlistName: String): Long
 
-    @Query("INSERT INTO playlist_song_cross_ref (playlistId, trackId) VALUES (:playlistId, :trackId)")
+    @Query("INSERT INTO playlist_track_cross_ref (playlistId, trackId) VALUES (:playlistId, :trackId)")
     suspend fun addTrackToPlaylist(playlistId: Long, trackId: Long)
 
     @Transaction

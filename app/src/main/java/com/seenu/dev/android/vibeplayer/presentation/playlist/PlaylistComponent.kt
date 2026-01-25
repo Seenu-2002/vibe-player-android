@@ -1,5 +1,7 @@
 package com.seenu.dev.android.vibeplayer.presentation.playlist
 
+import android.content.ContentUris
+import android.provider.MediaStore
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -24,11 +26,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -43,17 +43,25 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
+import coil3.compose.SubcomposeAsyncImage
+import coil3.request.ImageRequest
+import coil3.request.crossfade
 import com.seenu.dev.android.vibeplayer.R
-import com.seenu.dev.android.vibeplayer.domain.model.PlaylistWithSongsCount
+import com.seenu.dev.android.vibeplayer.domain.model.PlaylistMeta
 import com.seenu.dev.android.vibeplayer.presentation.design_system.CreatePlaylistBottomSheet
+import com.seenu.dev.android.vibeplayer.presentation.design_system.FavouritePlaylistThumbnail
+import com.seenu.dev.android.vibeplayer.presentation.design_system.MusicDefaultImageThumbnail
+import com.seenu.dev.android.vibeplayer.presentation.design_system.PlaylistImage
 import com.seenu.dev.android.vibeplayer.presentation.design_system.dimension.LocalDimensions
+import com.seenu.dev.android.vibeplayer.presentation.shared_vm.PlaylistSharedSideEffect
+import com.seenu.dev.android.vibeplayer.presentation.shared_vm.PlaylistSharedViewModel
 import com.seenu.dev.android.vibeplayer.presentation.theme.VibePlayerTheme
 import com.seenu.dev.android.vibeplayer.presentation.theme.bodyLargeMedium
 import com.seenu.dev.android.vibeplayer.presentation.theme.bodyLargeRegular
 import com.seenu.dev.android.vibeplayer.presentation.theme.buttonHover
-import kotlinx.coroutines.flow.collectLatest
+import com.seenu.dev.android.vibeplayer.presentation.utils.ObserveAsEvents
 import org.koin.androidx.compose.koinViewModel
+import org.koin.compose.viewmodel.koinActivityViewModel
 
 @Preview
 @Composable
@@ -70,24 +78,36 @@ fun PlaylistComponent(
     modifier: Modifier = Modifier
 ) {
     val viewModel: PlaylistViewModel = koinViewModel()
+    val sharedViewModel: PlaylistSharedViewModel = koinActivityViewModel()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
     val context = LocalContext.current
-    LaunchedEffect(Unit) {
-        viewModel.sideEffect.collectLatest { sideEffect ->
-            when (sideEffect) {
-                is PlaylistScreenSideEffect.OnPlaylistCreated -> {
-                    openAddSongsToPlaylistScreen(
-                        sideEffect.id,
-                        sideEffect.name
-                    )
-                }
+    ObserveAsEvents(viewModel.sideEffect) { sideEffect ->
+        when (sideEffect) {
+            is PlaylistScreenSideEffect.OnPlaylistCreated -> {
+                openAddSongsToPlaylistScreen(
+                    sideEffect.id,
+                    sideEffect.name
+                )
+            }
 
-                is PlaylistScreenSideEffect.ShowPlaylistAlreadyExistsMessage -> {
-                    showSnackBar(
-                        sideEffect.name
-                    )
-                }
+            is PlaylistScreenSideEffect.ShowPlaylistAlreadyExistsMessage -> {
+                showSnackBar(
+                    context.getString(R.string.playlist_already_exists, sideEffect.name)
+                )
+            }
+        }
+    }
+
+    ObserveAsEvents(sharedViewModel.sideEffect) { sideEffect ->
+        when (sideEffect) {
+            is PlaylistSharedSideEffect.OnSongsAddedToPlaylist -> {
+                val message = context.resources.getQuantityString(
+                    R.plurals.songs_added_msg,
+                    sideEffect.count,
+                    sideEffect.count
+                )
+                showSnackBar(message)
             }
         }
     }
@@ -193,12 +213,7 @@ fun FavouritesPlaylistRow(songsCount: Int, modifier: Modifier = Modifier) {
         name = stringResource(R.string.favourites),
         songsCount = songsCount,
         icon = {
-            Icon(
-                painter = painterResource(R.drawable.ic_heart),
-                contentDescription = null,
-                modifier = Modifier.matchParentSize(),
-                tint = Color.Unspecified
-            )
+            FavouritePlaylistThumbnail()
         },
         modifier = modifier,
     )
@@ -206,7 +221,7 @@ fun FavouritesPlaylistRow(songsCount: Int, modifier: Modifier = Modifier) {
 
 @Composable
 fun ColumnScope.PlaylistList(
-    playlists: List<PlaylistWithSongsCount>,
+    playlists: List<PlaylistMeta>,
     onPlaylistClick: (Long) -> Unit = {},
     onCreatePlaylist: () -> Unit = {}
 ) {
@@ -235,6 +250,15 @@ fun ColumnScope.PlaylistList(
             PlaylistCard(
                 name = playlist.playlist.name,
                 songsCount = playlist.songsCount,
+                icon = {
+
+                    PlaylistImage(
+                        meta = playlist,
+                        modifier = Modifier
+                            .size(64.dp)
+                            .clip(CircleShape)
+                    )
+                },
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = horizontalPadding / 2, vertical = 6.dp)
@@ -297,7 +321,7 @@ fun CreatePlaylistButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
 fun PlaylistCard(
     name: String,
     songsCount: Int,
-    icon: @Composable (BoxScope.() -> Unit)? = null,
+    icon: @Composable (() -> Unit),
     modifier: Modifier = Modifier
 ) {
     Row(
@@ -306,28 +330,7 @@ fun PlaylistCard(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(
-            modifier = Modifier
-                .size(64.dp)
-                .background(
-                    brush = Brush.verticalGradient(
-                        colors = listOf(
-                            MaterialTheme.colorScheme.primary.copy(alpha = .14F),
-                            MaterialTheme.colorScheme.primary.copy(alpha = .028F)
-                        )
-                    ),
-                    shape = CircleShape
-                )
-                .padding(14.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            icon?.invoke(this) ?: Icon(
-                painter = painterResource(R.drawable.ic_heart),
-                contentDescription = null,
-                modifier = Modifier.matchParentSize(),
-                tint = Color.Unspecified
-            )
-        }
+        icon()
 
         Column(
             modifier = Modifier
@@ -364,3 +367,4 @@ fun PlaylistCard(
         }
     }
 }
+

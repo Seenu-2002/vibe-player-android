@@ -101,7 +101,7 @@ data class MusicListUiState constructor(
     val isLoading: Boolean = false,
     val isScanning: Boolean = false,
     val musicList: List<TrackUiModel> = emptyList(),
-    val scanConfig: ScanConfig = ScanConfig(),
+    val scanConfig: ScanConfig = ScanConfig(isInitialScanDone = true),
     val activeTab: PlaylistSongsSwitcherTab = PlaylistSongsSwitcherTab.SONGS
 )
 

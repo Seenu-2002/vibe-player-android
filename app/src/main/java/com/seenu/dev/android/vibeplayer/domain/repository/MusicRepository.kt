@@ -1,6 +1,6 @@
 package com.seenu.dev.android.vibeplayer.domain.repository
 
-import com.seenu.dev.android.vibeplayer.domain.model.PlaylistWithSongsCount
+import com.seenu.dev.android.vibeplayer.domain.model.PlaylistMeta
 import com.seenu.dev.android.vibeplayer.domain.model.Track
 import kotlinx.coroutines.flow.Flow
 
@@ -25,7 +25,7 @@ interface MusicRepository {
 
     suspend fun deleteTrackByIds(vararg trackId: Long)
 
-    fun getPlaylistsWithCountFlow(): Flow<List<PlaylistWithSongsCount>>
+    fun getPlaylistMetaFlow(): Flow<List<PlaylistMeta>>
 
     suspend fun createPlaylist(playlistName: String): Long
 

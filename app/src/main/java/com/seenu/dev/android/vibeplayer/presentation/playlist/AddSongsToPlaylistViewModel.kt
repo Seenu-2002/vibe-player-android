@@ -26,7 +26,6 @@ import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import org.koin.android.annotation.KoinViewModel
-import timber.log.Timber
 
 @KoinViewModel
 class AddSongsToPlaylistViewModel constructor(
@@ -72,7 +71,7 @@ class AddSongsToPlaylistViewModel constructor(
             is AddSongsIntent.OnSongDeselected -> {
                 val currentSelected = _uiState.value.selectedSongIds.toMutableSet()
                 currentSelected.remove(intent.songId)
-                _uiState.value = _uiState.value.copy(selectedSongIds = currentSelected)
+                _uiState.value = _uiState.value.copy(selectedSongIds = currentSelected, isSelectAllChecked = false)
             }
 
             AddSongsIntent.AddSongsToPlaylist -> {
@@ -81,15 +80,29 @@ class AddSongsToPlaylistViewModel constructor(
                 viewModelScope.launch {
                     try {
                         addSongsToPlaylist(playlistId, uiState.value.selectedSongIds)
-                        _uiState.value = _uiState.value.copy(
-                            selectedSongIds = emptySet()
-                        )
                     } catch (exp: Exception) {
                         exp.printStackTrace()
                     } finally {
-                        _sideEffect.emit(AddSongsSideEffect.OnSongsAdded)
+                        _sideEffect.emit(AddSongsSideEffect.OnSongsAdded(
+                            uiState.value.selectedSongIds.size
+                        ))
                     }
                 }
+            }
+
+            AddSongsIntent.OnSelectAll -> {
+                val allSongIds = _uiState.value.tracks.map { it.id }.toSet()
+                _uiState.value = _uiState.value.copy(
+                    selectedSongIds = allSongIds,
+                    isSelectAllChecked = true
+                )
+            }
+
+            AddSongsIntent.OnDeselectAll -> {
+                _uiState.value = _uiState.value.copy(
+                    selectedSongIds = emptySet(),
+                    isSelectAllChecked = false
+                )
             }
         }
     }
@@ -116,11 +129,12 @@ class AddSongsToPlaylistViewModel constructor(
 
 }
 
-data class AddSongsUiState(
+data class AddSongsUiState constructor(
     val isLoading: Boolean = false,
     val searchQuery: String = "",
     val tracks: List<TrackUiModel> = emptyList(),
     val selectedSongIds: Set<Long> = emptySet(),
+    val isSelectAllChecked: Boolean = false
 )
 
 sealed interface AddSongsIntent {
@@ -128,8 +142,10 @@ sealed interface AddSongsIntent {
     data class OnSongSelected(val songId: Long) : AddSongsIntent
     data class OnSongDeselected(val songId: Long) : AddSongsIntent
     data object AddSongsToPlaylist : AddSongsIntent
+    data object OnSelectAll : AddSongsIntent
+    data object OnDeselectAll : AddSongsIntent
 }
 
 sealed interface AddSongsSideEffect {
-    data object OnSongsAdded : AddSongsSideEffect
+    data class OnSongsAdded(val songCount: Int) : AddSongsSideEffect
 }

@@ -82,6 +82,12 @@ class ExoAudioPlayer constructor(
             else -> RepeatMode.NONE
         }
 
+    override fun findTrackIndex(uri: String): Int {
+        return loadedTracks.indexOfFirst { trackPath ->
+            trackPath == uri
+        }
+    }
+
     override fun play() {
         Timber
             .d("Playing track at index: ${player.currentMediaItemIndex}")

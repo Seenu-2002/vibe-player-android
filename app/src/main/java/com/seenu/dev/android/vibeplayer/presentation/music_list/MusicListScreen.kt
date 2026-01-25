@@ -177,7 +177,7 @@ fun SharedTransitionScope.MusicListScreen(
         },
         floatingActionButton = {
             AnimatedVisibility(
-                visible = showScrollToTopButton,
+                visible = showScrollToTopButton && uiState.activeTab == PlaylistSongsSwitcherTab.SONGS,
                 enter = scaleIn() + fadeIn(),
                 exit = scaleOut() + fadeOut()
             ) {
@@ -277,10 +277,10 @@ fun SharedTransitionScope.MusicListScreen(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .weight(1F),
-                                    showSnackBar = { name ->
+                                    showSnackBar = { message ->
                                         scope.launch {
                                             snackBarHostState.showSnackbar(
-                                                message = context.getString(R.string.playlist_already_exists, name)
+                                                message = message
                                             )
                                         }
                                     }

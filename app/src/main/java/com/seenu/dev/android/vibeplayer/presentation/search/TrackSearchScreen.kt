@@ -1,7 +1,5 @@
 package com.seenu.dev.android.vibeplayer.presentation.search
 
-import android.R.attr.contentDescription
-import android.R.attr.text
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -11,21 +9,17 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.wrapContentHeight
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -37,17 +31,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import coil3.compose.AsyncImagePainter.State.Empty.painter
 import com.seenu.dev.android.vibeplayer.R
-import com.seenu.dev.android.vibeplayer.presentation.design_system.MusicListCard
 import com.seenu.dev.android.vibeplayer.presentation.music_list.MusicListContent
+import com.seenu.dev.android.vibeplayer.presentation.music_player.MusicPlayerIntent
+import com.seenu.dev.android.vibeplayer.presentation.music_player.MusicPlayerViewModel
 import com.seenu.dev.android.vibeplayer.presentation.theme.VibePlayerTheme
 import com.seenu.dev.android.vibeplayer.presentation.theme.bodyLargeMedium
 import com.seenu.dev.android.vibeplayer.presentation.theme.bodyLargeRegular
@@ -55,10 +48,12 @@ import com.seenu.dev.android.vibeplayer.presentation.theme.bodyMediumRegular
 import com.seenu.dev.android.vibeplayer.presentation.theme.buttonHover
 import com.seenu.dev.android.vibeplayer.presentation.theme.buttonPrimary
 import org.koin.androidx.compose.koinViewModel
+import org.koin.compose.viewmodel.koinActivityViewModel
 
 @Composable
 fun SharedTransitionScope.TrackSearchScreen(onNavigateUp: () -> Unit) {
     val viewModel: TrackSearchViewModel = koinViewModel()
+    val musicPlayerViewModel: MusicPlayerViewModel = koinActivityViewModel()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     Column(
         modifier = Modifier
@@ -82,10 +77,10 @@ fun SharedTransitionScope.TrackSearchScreen(onNavigateUp: () -> Unit) {
             TrackSearchBar(
                 text = uiState.query,
                 onValueChange = { query ->
-                    viewModel.onIntent(TrackSearchEvent.OnQueryChange(query))
+                    viewModel.onIntent(TrackSearchIntent.OnQueryChange(query))
                 },
                 onClear = {
-                    viewModel.onIntent(TrackSearchEvent.OnQueryChange(""))
+                    viewModel.onIntent(TrackSearchIntent.OnQueryChange(""))
                 },
                 focusRequester = focusRequester,
                 modifier = Modifier.weight(1F)
@@ -133,8 +128,12 @@ fun SharedTransitionScope.TrackSearchScreen(onNavigateUp: () -> Unit) {
                         .fillMaxWidth()
                         .weight(1F),
                     tracks = tracks,
-                    onClicked = {
-
+                    onClicked = { track ->
+                        musicPlayerViewModel.onIntent(
+                            MusicPlayerIntent.PrepareAndPlay(
+                                trackId = track.id,
+                            )
+                        )
                     }
                 )
             }
@@ -192,6 +191,8 @@ fun TrackSearchBar(
             textStyle = MaterialTheme.typography.bodyLargeRegular.copy(
                 color = MaterialTheme.colorScheme.onPrimary,
             ),
+            singleLine = true,
+            maxLines = 1,
             cursorBrush = SolidColor(MaterialTheme.colorScheme.onPrimary),
             decorationBox = { innerTextField ->
                 Box {

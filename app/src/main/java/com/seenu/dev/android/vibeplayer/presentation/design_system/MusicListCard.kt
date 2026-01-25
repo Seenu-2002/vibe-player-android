@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -159,8 +160,6 @@ fun MusicListCardSelectionMode(
             )
         )
 
-        Spacer(modifier = Modifier.width(12.dp))
-
         TrackImage(
             track = track,
             modifier = Modifier
@@ -196,34 +195,6 @@ fun MusicListCardSelectionMode(
             text = track.durationLabel,
             style = MaterialTheme.typography.bodyMediumRegular,
             color = MaterialTheme.colorScheme.onSecondary
-        )
-    }
-}
-
-@Composable
-fun MusicDefaultImageThumbnail(
-    modifier: Modifier = Modifier,
-    padding: PaddingValues = PaddingValues(14.dp)
-) {
-    val accent = MaterialTheme.colorScheme.accent
-    Box(
-        modifier = modifier
-            .background(
-                brush = Brush.verticalGradient(
-                    colors = listOf(
-                        accent.copy(alpha = .14F),
-                        accent.copy(alpha = .028F),
-                    )
-                ),
-                shape = MaterialTheme.shapes.small
-            )
-            .padding(padding),
-        contentAlignment = Alignment.Center
-    ) {
-        Image(
-            painter = painterResource(R.drawable.ic_music_placeholder),
-            contentDescription = null,
-            modifier = Modifier
         )
     }
 }

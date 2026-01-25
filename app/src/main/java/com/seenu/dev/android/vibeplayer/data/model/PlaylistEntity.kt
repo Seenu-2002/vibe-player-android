@@ -2,6 +2,7 @@ package com.seenu.dev.android.vibeplayer.data.model
 
 import androidx.room.Embedded
 import androidx.room.Entity
+import androidx.room.ForeignKey
 import androidx.room.PrimaryKey
 import androidx.room.Relation
 
@@ -13,8 +14,22 @@ data class PlaylistEntity constructor(
 )
 
 @Entity(
-    tableName = "playlist_song_cross_ref",
-    primaryKeys = ["playlistId", "trackId"]
+    tableName = "playlist_track_cross_ref",
+    primaryKeys = ["playlistId", "trackId"],
+    foreignKeys = [
+        ForeignKey(
+            entity = PlaylistEntity::class,
+            parentColumns = ["playlistId"],
+            childColumns = ["playlistId"],
+            onDelete = ForeignKey.CASCADE
+        ),
+        ForeignKey(
+            entity = MusicTrackEntity::class,
+            parentColumns = ["trackId"],
+            childColumns = ["trackId"],
+            onDelete = ForeignKey.CASCADE
+        )
+    ],
 )
 data class PlaylistTrackCrossRef(
     val playlistId: Long,

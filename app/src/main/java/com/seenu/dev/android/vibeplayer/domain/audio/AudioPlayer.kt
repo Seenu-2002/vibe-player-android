@@ -12,6 +12,7 @@ interface AudioPlayer {
     val isShuffleEnabled: Boolean
     val repeatMode: RepeatMode
 
+    fun findTrackIndex(uri: String): Int
     fun play()
     fun playTrack(index: Int)
     fun pause()

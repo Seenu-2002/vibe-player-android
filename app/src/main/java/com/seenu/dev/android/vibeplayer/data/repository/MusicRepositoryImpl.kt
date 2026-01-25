@@ -5,7 +5,7 @@ import com.seenu.dev.android.vibeplayer.data.mapper.toDomain
 import com.seenu.dev.android.vibeplayer.data.mapper.toEntity
 import com.seenu.dev.android.vibeplayer.data.model.MusicTrackEntity
 import com.seenu.dev.android.vibeplayer.data.source.LocalMusicScanner
-import com.seenu.dev.android.vibeplayer.domain.model.PlaylistWithSongsCount
+import com.seenu.dev.android.vibeplayer.domain.model.PlaylistMeta
 import com.seenu.dev.android.vibeplayer.domain.model.Track
 import com.seenu.dev.android.vibeplayer.domain.repository.MusicRepository
 import kotlinx.coroutines.Dispatchers
@@ -61,8 +61,8 @@ class MusicRepositoryImpl constructor(
         database.musicDao.deleteByIds(trackId.toList())
     }
 
-    override fun getPlaylistsWithCountFlow(): Flow<List<PlaylistWithSongsCount>> {
-        return database.musicDao.getAllPlaylistsWithCountFlow()
+    override fun getPlaylistMetaFlow(): Flow<List<PlaylistMeta>> {
+        return database.musicDao.getAllPlaylistMetaFlow()
             .map { list -> list.map { it.toDomain() } }
     }
 

@@ -5,7 +5,8 @@ data class Playlist constructor(
     val name: String
 )
 
-data class PlaylistWithSongsCount(
+data class PlaylistMeta constructor(
     val playlist: Playlist,
-    val songsCount: Int
+    val songsCount: Int,
+    val firstTrack: Track? = null,
 )

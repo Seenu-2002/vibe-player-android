@@ -12,4 +12,8 @@
         <item quantity="one">%d Selected Item</item>
         <item quantity="other">%d Selected Items</item>
     </plurals>
+    <plurals name="songs_added_msg">
+        <item quantity="one">%d song added to playlist.</item>
+        <item quantity="other">%d songs added to playlist.</item>
+    </plurals>
 </resources>

@@ -1,9 +1,9 @@
 package com.seenu.dev.android.vibeplayer.data.mapper
 
 import com.seenu.dev.android.vibeplayer.data.model.PlaylistEntity
-import com.seenu.dev.android.vibeplayer.data.model.PlaylistWithSongsCountEntity
+import com.seenu.dev.android.vibeplayer.data.model.PlaylistMetaEntity
 import com.seenu.dev.android.vibeplayer.domain.model.Playlist
-import com.seenu.dev.android.vibeplayer.domain.model.PlaylistWithSongsCount
+import com.seenu.dev.android.vibeplayer.domain.model.PlaylistMeta
 
 fun PlaylistEntity.toDomain() = Playlist(
     id = this.playlistId,
@@ -15,12 +15,14 @@ fun Playlist.toEntity() = PlaylistEntity(
     name = this.name
 )
 
-fun PlaylistWithSongsCountEntity.toDomain() = PlaylistWithSongsCount(
+fun PlaylistMetaEntity.toDomain() = PlaylistMeta(
     playlist = this.playlistEntity.toDomain(),
-    songsCount = this.songCount
+    songsCount = this.songCount,
+    firstTrack = this.firstTrack?.toDomain()
 )
 
-fun PlaylistWithSongsCount.toEntity() = PlaylistWithSongsCountEntity(
+fun PlaylistMeta.toEntity() = PlaylistMetaEntity(
     playlistEntity = this.playlist.toEntity(),
-    songCount = this.songsCount
+    songCount = this.songsCount,
+    firstTrack = this.firstTrack?.toEntity()
 )
