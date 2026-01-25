@@ -1,5 +1,6 @@
 package com.seenu.dev.android.vibeplayer.presentation.design_system
 
+import android.R.attr.track
 import android.content.ContentUris
 import android.provider.MediaStore
 import androidx.compose.animation.SharedTransitionScope
@@ -12,11 +13,16 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.RadioButtonDefaults
+import androidx.compose.material3.RippleDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -61,7 +67,6 @@ private fun MusicListCardPreview() {
 
 @Composable
 fun SharedTransitionScope.MusicListCard(track: TrackUiModel, modifier: Modifier = Modifier) {
-    val context = LocalContext.current
     Row(
         modifier = modifier
             .fillMaxWidth(),
@@ -134,29 +139,62 @@ fun SharedTransitionScope.MusicListCard(track: TrackUiModel, modifier: Modifier 
 }
 
 @Composable
-fun MusicDefaultImageThumbnail(
-    modifier: Modifier = Modifier,
-    padding: PaddingValues = PaddingValues(14.dp)
+fun MusicListCardSelectionMode(
+    selected: Boolean,
+    track: TrackUiModel,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
-    val accent = MaterialTheme.colorScheme.accent
-    Box(
+    Row(
         modifier = modifier
-            .background(
-                brush = Brush.verticalGradient(
-                    colors = listOf(
-                        accent.copy(alpha = .14F),
-                        accent.copy(alpha = .028F),
-                    )
-                ),
-                shape = MaterialTheme.shapes.small
-            )
-            .padding(padding),
-        contentAlignment = Alignment.Center
+            .fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Image(
-            painter = painterResource(R.drawable.ic_music_placeholder),
-            contentDescription = null,
+
+        RadioButton(
+            selected = selected,
+            onClick = onClick,
+            colors = RadioButtonDefaults.colors(
+                selectedColor = MaterialTheme.colorScheme.primary,
+                unselectedColor = MaterialTheme.colorScheme.onSecondary
+            )
+        )
+
+        TrackImage(
+            track = track,
             modifier = Modifier
+                .size(64.dp)
+                .clip(MaterialTheme.shapes.small)
+        )
+        Column(
+            modifier = Modifier
+                .weight(1F)
+                .padding(12.dp), verticalArrangement = Arrangement.Center
+        ) {
+            Text(
+                text = track.name,
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onPrimary,
+                modifier = Modifier
+                    .fillMaxWidth(),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = track.artistName,
+                style = MaterialTheme.typography.bodyMediumRegular,
+                color = MaterialTheme.colorScheme.onSecondary,
+                modifier = Modifier
+                    .fillMaxWidth(),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+        Text(
+            text = track.durationLabel,
+            style = MaterialTheme.typography.bodyMediumRegular,
+            color = MaterialTheme.colorScheme.onSecondary
         )
     }
 }

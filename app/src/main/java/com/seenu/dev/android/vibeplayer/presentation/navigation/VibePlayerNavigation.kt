@@ -1,18 +1,17 @@
 package com.seenu.dev.android.vibeplayer.presentation.navigation
 
 import androidx.compose.animation.SharedTransitionLayout
-import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.navigation3.runtime.NavEntry
-import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import com.seenu.dev.android.vibeplayer.presentation.music_list.MusicListScreen
 import com.seenu.dev.android.vibeplayer.presentation.music_player.MusicPlayerScreen
 import com.seenu.dev.android.vibeplayer.presentation.permission.PermissionScreen
+import com.seenu.dev.android.vibeplayer.presentation.playlist.AddSongsToPlaylistScreen
 import com.seenu.dev.android.vibeplayer.presentation.scan_music_config.ScanMusicScreen
 import com.seenu.dev.android.vibeplayer.presentation.search.TrackSearchScreen
 import kotlin.collections.removeLastOrNull
@@ -40,7 +39,14 @@ fun VibePlayerNavigation(startRoute: Route) {
 
                     Route.MusicList -> {
                         NavEntry(key) {
-                            MusicListScreen(onPlay = { track ->
+                            MusicListScreen(openAddSongsToPlaylistScreen = { id, name ->
+                                backstack.add(
+                                    Route.AddSongsToPlaylist(
+                                        playlistId = id,
+                                        playlistName = name
+                                    )
+                                )
+                            }, onPlay = { track ->
                                 val route = Route.MusicPlayer(track.id)
                                 backstack.add(route)
                             }, onScanMusic = {
@@ -80,6 +86,17 @@ fun VibePlayerNavigation(startRoute: Route) {
                             TrackSearchScreen(onNavigateUp = {
                                 backstack.removeLastOrNull()
                             })
+                        }
+                    }
+
+                    is Route.AddSongsToPlaylist -> {
+                        NavEntry(key) {
+                            AddSongsToPlaylistScreen(
+                                playlistId = key.playlistId,
+                                onNavigateUp = {
+                                    backstack.removeLastOrNull()
+                                }
+                            )
                         }
                     }
 

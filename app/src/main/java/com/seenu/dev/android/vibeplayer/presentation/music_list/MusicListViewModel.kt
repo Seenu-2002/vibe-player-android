@@ -9,6 +9,7 @@ import com.seenu.dev.android.vibeplayer.domain.usecase.LoadMediaItemsToPlayerUse
 import com.seenu.dev.android.vibeplayer.domain.usecase.MarkInitialTrackScanCompletedUseCase
 import com.seenu.dev.android.vibeplayer.domain.usecase.ScanMusicConfig
 import com.seenu.dev.android.vibeplayer.domain.usecase.ScanMusicInDiskUseCase
+import com.seenu.dev.android.vibeplayer.presentation.design_system.PlaylistSongsSwitcherTab
 import com.seenu.dev.android.vibeplayer.presentation.mapper.toUiModel
 import com.seenu.dev.android.vibeplayer.presentation.model.TrackUiModel
 import kotlinx.coroutines.delay
@@ -35,12 +36,14 @@ class MusicListViewModel constructor(
 ) : ViewModel() {
 
     private val _isScanning: MutableStateFlow<Boolean> = MutableStateFlow(false)
+    private val _activeTab: MutableStateFlow<PlaylistSongsSwitcherTab> = MutableStateFlow(PlaylistSongsSwitcherTab.SONGS)
 
     val musicListUiState: StateFlow<MusicListUiState> = combine(
         getScanConfigUseCase(),
         repository.getAllScannedTracksFlow(),
-        _isScanning
-    ) { scanConfig, tracks, scanning ->
+        _isScanning,
+        _activeTab
+    ) { scanConfig, tracks, scanning, activeTab ->
         loadMediaItemsToPlayerUseCase(tracks)
         val musicList = tracks.map { musicEntity ->
             musicEntity.toUiModel()
@@ -49,7 +52,8 @@ class MusicListViewModel constructor(
             isLoading = false,
             isScanning = scanning,
             musicList = musicList,
-            scanConfig = scanConfig
+            scanConfig = scanConfig,
+            activeTab = activeTab
         )
     }.catch { e ->
         Timber.e(e, "Error fetching music list")
@@ -83,6 +87,10 @@ class MusicListViewModel constructor(
                     )
                     _isScanning.emit(false)
                 }
+
+                is MusicListIntent.ChangeActiveTab -> {
+                    _activeTab.emit(intent.tab)
+                }
             }
         }
     }
@@ -93,9 +101,12 @@ data class MusicListUiState constructor(
     val isLoading: Boolean = false,
     val isScanning: Boolean = false,
     val musicList: List<TrackUiModel> = emptyList(),
-    val scanConfig: ScanConfig = ScanConfig()
+    val scanConfig: ScanConfig = ScanConfig(isInitialScanDone = true),
+    val activeTab: PlaylistSongsSwitcherTab = PlaylistSongsSwitcherTab.SONGS
 )
 
 sealed interface MusicListIntent {
     data object ScanMusicInDisk : MusicListIntent
+
+    data class ChangeActiveTab(val tab: PlaylistSongsSwitcherTab) : MusicListIntent
 }

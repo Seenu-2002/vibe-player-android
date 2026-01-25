@@ -54,12 +54,15 @@ import com.seenu.dev.android.vibeplayer.R
 import com.seenu.dev.android.vibeplayer.presentation.design_system.MiniMusicPlayerScaffold
 import com.seenu.dev.android.vibeplayer.presentation.design_system.MusicListCard
 import com.seenu.dev.android.vibeplayer.presentation.design_system.NoMusicFoundCard
+import com.seenu.dev.android.vibeplayer.presentation.design_system.PlaylistSongsSwitcher
+import com.seenu.dev.android.vibeplayer.presentation.design_system.PlaylistSongsSwitcherTab
 import com.seenu.dev.android.vibeplayer.presentation.design_system.ScanningMusicCard
 import com.seenu.dev.android.vibeplayer.presentation.design_system.ShuffleAndPlayButtonRow
 import com.seenu.dev.android.vibeplayer.presentation.design_system.dimension.LocalDimensions
 import com.seenu.dev.android.vibeplayer.presentation.model.TrackUiModel
 import com.seenu.dev.android.vibeplayer.presentation.music_player.MusicPlayerIntent
 import com.seenu.dev.android.vibeplayer.presentation.music_player.MusicPlayerViewModel
+import com.seenu.dev.android.vibeplayer.presentation.playlist.PlaylistComponent
 import com.seenu.dev.android.vibeplayer.presentation.shared_vm.ScanResultViewModel
 import com.seenu.dev.android.vibeplayer.presentation.theme.accent
 import com.seenu.dev.android.vibeplayer.presentation.theme.bodyLargeMedium
@@ -75,6 +78,7 @@ import timber.log.Timber
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SharedTransitionScope.MusicListScreen(
+    openAddSongsToPlaylistScreen: (Long, String) -> Unit,
     onPlay: (TrackUiModel) -> Unit,
     onScanMusic: () -> Unit,
     onSearch: () -> Unit,
@@ -173,7 +177,7 @@ fun SharedTransitionScope.MusicListScreen(
         },
         floatingActionButton = {
             AnimatedVisibility(
-                visible = showScrollToTopButton,
+                visible = showScrollToTopButton && uiState.activeTab == PlaylistSongsSwitcherTab.SONGS,
                 enter = scaleIn() + fadeIn(),
                 exit = scaleOut() + fadeOut()
             ) {
@@ -231,28 +235,57 @@ fun SharedTransitionScope.MusicListScreen(
                         )
                     } else {
                         Column(modifier = Modifier.matchParentSize()) {
-                            ShuffleAndPlayButtonRow(
-                                totalSongsCount = uiState.musicList.size,
-                                onShuffleAndPlay = {
-                                    playerViewModel.onIntent(MusicPlayerIntent.EnableShuffleAndPlay)
+                            PlaylistSongsSwitcher(
+                                selected = uiState.activeTab,
+                                onSelected = { tab ->
+                                    viewModel.onIntent(
+                                        MusicListIntent.ChangeActiveTab(tab)
+                                    )
                                 },
-                                onPlay = {
-                                    playerViewModel.onIntent(MusicPlayerIntent.RevertShuffleAndPlayFromStart)
-                                },
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(vertical = 8.dp, horizontal = 16.dp)
+                                modifier = Modifier.fillMaxWidth()
                             )
-                            MusicListContent(
-                                tracks = uiState.musicList,
-                                onClicked = {
-                                    onPlay(it)
-                                },
-                                listState = trackListState,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .weight(1F)
-                            )
+                            if (uiState.activeTab == PlaylistSongsSwitcherTab.SONGS) {
+
+                                ShuffleAndPlayButtonRow(
+                                    totalSongsCount = uiState.musicList.size,
+                                    onShuffleAndPlay = {
+                                        playerViewModel.onIntent(MusicPlayerIntent.EnableShuffleAndPlay)
+                                    },
+                                    onPlay = {
+                                        playerViewModel.onIntent(MusicPlayerIntent.RevertShuffleAndPlayFromStart)
+                                    },
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(vertical = 8.dp, horizontal = 16.dp)
+                                )
+                                MusicListContent(
+                                    tracks = uiState.musicList,
+                                    onClicked = {
+                                        onPlay(it)
+                                    },
+                                    listState = trackListState,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .weight(1F)
+                                )
+                            } else {
+                                val scope = rememberCoroutineScope()
+                                PlaylistComponent(
+                                    openAddSongsToPlaylistScreen = { id, name ->
+                                        openAddSongsToPlaylistScreen(id, name)
+                                    },
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .weight(1F),
+                                    showSnackBar = { message ->
+                                        scope.launch {
+                                            snackBarHostState.showSnackbar(
+                                                message = message
+                                            )
+                                        }
+                                    }
+                                )
+                            }
                         }
                     }
                 }

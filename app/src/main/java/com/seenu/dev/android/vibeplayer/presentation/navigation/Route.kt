@@ -1,9 +1,11 @@
 package com.seenu.dev.android.vibeplayer.presentation.navigation
 
+import androidx.compose.runtime.Immutable
 import androidx.navigation3.runtime.NavKey
 import com.seenu.dev.android.vibeplayer.presentation.model.TrackUiModel
 import kotlinx.serialization.Serializable
 
+@Immutable
 @Serializable
 sealed interface Route : NavKey {
     @Serializable
@@ -24,5 +26,8 @@ sealed interface Route : NavKey {
 
     @Serializable
     data object TrackSearch : Route
+
+    @Serializable
+    data class AddSongsToPlaylist constructor(val playlistId: Long, val playlistName: String) : Route
 
 }

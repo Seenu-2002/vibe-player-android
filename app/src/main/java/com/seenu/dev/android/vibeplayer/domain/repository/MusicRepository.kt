@@ -1,5 +1,6 @@
 package com.seenu.dev.android.vibeplayer.domain.repository
 
+import com.seenu.dev.android.vibeplayer.domain.model.PlaylistMeta
 import com.seenu.dev.android.vibeplayer.domain.model.Track
 import kotlinx.coroutines.flow.Flow
 
@@ -23,5 +24,13 @@ interface MusicRepository {
     ): List<Track>
 
     suspend fun deleteTrackByIds(vararg trackId: Long)
+
+    fun getPlaylistMetaFlow(): Flow<List<PlaylistMeta>>
+
+    suspend fun createPlaylist(playlistName: String): Long
+
+    suspend fun isPlaylistExists(playlistName: String): Boolean
+
+    suspend fun addSongsToPlaylist(playlistId: Long, songIds: Set<Long>)
 
 }

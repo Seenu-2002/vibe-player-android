@@ -2,6 +2,7 @@ package com.seenu.dev.android.vibeplayer.presentation.search
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.seenu.dev.android.vibeplayer.domain.audio.AudioPlayer
 import com.seenu.dev.android.vibeplayer.domain.usecase.SearchTracksByNameOrArtistUseCase
 import com.seenu.dev.android.vibeplayer.presentation.mapper.toUiModel
 import com.seenu.dev.android.vibeplayer.presentation.model.TrackUiModel
@@ -35,10 +36,10 @@ class TrackSearchViewModel constructor(
         observeSearchQuery()
     }
 
-    fun onIntent(event: TrackSearchEvent) {
+    fun onIntent(event: TrackSearchIntent) {
         viewModelScope.launch {
             when (event) {
-                is TrackSearchEvent.OnQueryChange -> {
+                is TrackSearchIntent.OnQueryChange -> {
                     val query = event.query
                     _uiState.value = _uiState.value.copy(query = query, isLoading = true)
                     searchQuery.emit(query)
@@ -74,8 +75,8 @@ class TrackSearchViewModel constructor(
 
 }
 
-sealed interface TrackSearchEvent {
-    data class OnQueryChange(val query: String) : TrackSearchEvent
+sealed interface TrackSearchIntent {
+    data class OnQueryChange(val query: String) : TrackSearchIntent
 }
 
 data class TrackSearchUiState(
