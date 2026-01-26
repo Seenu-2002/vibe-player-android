@@ -82,7 +82,8 @@ fun SharedTransitionScope.MusicListScreen(
     onPlay: (TrackUiModel) -> Unit,
     onScanMusic: () -> Unit,
     onSearch: () -> Unit,
-    onMiniPlayerClick: () -> Unit
+    onMiniPlayerClick: () -> Unit,
+    openPlaylistDetailScreen: (Long) -> Unit
 ) {
 
     val viewModel: MusicListViewModel = koinViewModel()
@@ -285,7 +286,8 @@ fun SharedTransitionScope.MusicListScreen(
                                                 message = message
                                             )
                                         }
-                                    }
+                                    },
+                                    openPlaylistDetailScreen = openPlaylistDetailScreen
                                 )
                             }
                         }

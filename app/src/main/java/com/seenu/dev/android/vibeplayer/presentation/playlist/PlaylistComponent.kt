@@ -75,6 +75,7 @@ private fun PlaylistComponentPreview() {
 fun PlaylistComponent(
     openAddSongsToPlaylistScreen: (id: Long, name: String) -> Unit,
     showSnackBar: (String) -> Unit = {},
+    openPlaylistDetailScreen: (Long) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val viewModel: PlaylistViewModel = koinViewModel()
@@ -171,7 +172,7 @@ fun PlaylistComponent(
             viewModel.onIntent(
                 PlaylistScreenIntent.OpenCreatePlaylistSheet
             )
-        })
+        }, onPlaylistClick = openPlaylistDetailScreen)
 
     }
 

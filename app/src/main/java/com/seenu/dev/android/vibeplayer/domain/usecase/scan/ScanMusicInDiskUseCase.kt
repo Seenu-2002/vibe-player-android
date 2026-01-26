@@ -1,12 +1,12 @@
-package com.seenu.dev.android.vibeplayer.domain.usecase
+package com.seenu.dev.android.vibeplayer.domain.usecase.scan
 
-import com.seenu.dev.android.vibeplayer.domain.repository.MusicRepository
+import com.seenu.dev.android.vibeplayer.domain.repository.music.TrackRepository
 import org.koin.core.annotation.Single
 import timber.log.Timber
 
 @Single
 class ScanMusicInDiskUseCase constructor(
-    private val repository: MusicRepository
+    private val repository: TrackRepository
 ) {
 
     suspend operator fun invoke(config: ScanMusicConfig): Int {

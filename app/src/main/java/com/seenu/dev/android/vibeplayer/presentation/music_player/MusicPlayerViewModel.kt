@@ -2,16 +2,14 @@ package com.seenu.dev.android.vibeplayer.presentation.music_player
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.google.common.collect.Multimaps.index
 import com.seenu.dev.android.vibeplayer.domain.audio.AudioPlayer
 import com.seenu.dev.android.vibeplayer.domain.audio.PlaybackState
 import com.seenu.dev.android.vibeplayer.domain.model.RepeatMode
-import com.seenu.dev.android.vibeplayer.domain.usecase.GetAllTracksUseCase
-import com.seenu.dev.android.vibeplayer.domain.usecase.GetTrackByUriUseCase
-import com.seenu.dev.android.vibeplayer.domain.usecase.UpdateTrackFavouriteUseCase
+import com.seenu.dev.android.vibeplayer.domain.usecase.track.GetAllTracksUseCase
+import com.seenu.dev.android.vibeplayer.domain.usecase.track.GetTrackByUriUseCase
+import com.seenu.dev.android.vibeplayer.domain.usecase.track.UpdateTrackFavouriteUseCase
 import com.seenu.dev.android.vibeplayer.presentation.mapper.toUiModel
 import com.seenu.dev.android.vibeplayer.presentation.model.TrackUiModel
-import com.seenu.dev.android.vibeplayer.presentation.utils.findWithIndex
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow

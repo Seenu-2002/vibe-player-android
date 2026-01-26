@@ -2,7 +2,8 @@ package com.seenu.dev.android.vibeplayer.domain.model
 
 data class Playlist constructor(
     val id: Long,
-    val name: String
+    val name: String,
+    val customImagePath: String?
 )
 
 data class PlaylistMeta constructor(

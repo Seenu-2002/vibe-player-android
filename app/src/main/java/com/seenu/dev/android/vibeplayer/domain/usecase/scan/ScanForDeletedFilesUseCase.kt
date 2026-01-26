@@ -1,6 +1,6 @@
-package com.seenu.dev.android.vibeplayer.domain.usecase
+package com.seenu.dev.android.vibeplayer.domain.usecase.scan
 
-import com.seenu.dev.android.vibeplayer.domain.repository.MusicRepository
+import com.seenu.dev.android.vibeplayer.domain.repository.music.TrackRepository
 import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.launch
 import org.koin.core.annotation.Single
@@ -8,14 +8,14 @@ import java.io.File
 
 @Single
 class ScanForDeletedFilesUseCase constructor(
-    private val musicRepository: MusicRepository
+    private val trackRepository: TrackRepository
 ) {
 
     operator fun invoke() {
         GlobalScope.launch {
             var offset = 0
             val count = 100
-            var tracks = musicRepository.getScannedTracks(offset, count)
+            var tracks = trackRepository.getScannedTracks(offset, count)
             while (tracks.isNotEmpty()) {
                 val trackIdsToBeDeleted = mutableListOf<Long>()
                 for (track in tracks) {
@@ -25,7 +25,7 @@ class ScanForDeletedFilesUseCase constructor(
                     }
                 }
                 if (trackIdsToBeDeleted.isNotEmpty()) {
-                    musicRepository.deleteTrackByIds(*trackIdsToBeDeleted.toLongArray())
+                    trackRepository.deleteTrackByIds(*trackIdsToBeDeleted.toLongArray())
                 }
 
                 // If less than count tracks were returned, we've reached the end
@@ -34,7 +34,7 @@ class ScanForDeletedFilesUseCase constructor(
                 }
 
                 offset += count
-                tracks = musicRepository.getScannedTracks(offset, count)
+                tracks = trackRepository.getScannedTracks(offset, count)
             }
         }
     }

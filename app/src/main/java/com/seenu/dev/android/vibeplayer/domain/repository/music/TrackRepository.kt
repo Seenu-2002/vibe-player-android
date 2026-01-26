@@ -1,11 +1,9 @@
-package com.seenu.dev.android.vibeplayer.domain.repository
+package com.seenu.dev.android.vibeplayer.domain.repository.music
 
-import androidx.room.Query
-import com.seenu.dev.android.vibeplayer.domain.model.PlaylistMeta
 import com.seenu.dev.android.vibeplayer.domain.model.Track
 import kotlinx.coroutines.flow.Flow
 
-interface MusicRepository {
+interface TrackRepository {
 
     fun getAllScannedTracksFlow(): Flow<List<Track>>
 
@@ -17,13 +15,10 @@ interface MusicRepository {
     fun getTrackByIdFlow(trackId: Long): Flow<Track?>
     suspend fun getTrackByUri(trackUri: String): Track?
 
-    @Query("SELECT COUNT(*) FROM music_track_table WHERE isFavorite = 1")
     suspend fun getFavoriteTracksCount(): Int
 
-    @Query("SELECT * FROM music_track_table WHERE isFavorite = 1")
     suspend fun getFavoriteTracks(): List<Track>
 
-    @Query("SELECT * FROM music_track_table WHERE isFavorite = 1")
     fun getFavoriteTracksFlow(): Flow<List<Track>>
 
     suspend fun searchTracksByNameOrArtist(query: String): List<Track>
@@ -36,14 +31,6 @@ interface MusicRepository {
     ): List<Track>
 
     suspend fun deleteTrackByIds(vararg trackId: Long)
-
-    fun getPlaylistMetaFlow(): Flow<List<PlaylistMeta>>
-
-    suspend fun createPlaylist(playlistName: String): Long
-
-    suspend fun isPlaylistExists(playlistName: String): Boolean
-
-    suspend fun addSongsToPlaylist(playlistId: Long, songIds: Set<Long>)
 
     suspend fun updateTrackFavourite(trackId: Long, isFavourite: Boolean)
 

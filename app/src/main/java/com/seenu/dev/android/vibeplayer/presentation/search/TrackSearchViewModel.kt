@@ -2,8 +2,7 @@ package com.seenu.dev.android.vibeplayer.presentation.search
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.seenu.dev.android.vibeplayer.domain.audio.AudioPlayer
-import com.seenu.dev.android.vibeplayer.domain.usecase.SearchTracksByNameOrArtistUseCase
+import com.seenu.dev.android.vibeplayer.domain.usecase.track.SearchTracksByNameOrArtistUseCase
 import com.seenu.dev.android.vibeplayer.presentation.mapper.toUiModel
 import com.seenu.dev.android.vibeplayer.presentation.model.TrackUiModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi

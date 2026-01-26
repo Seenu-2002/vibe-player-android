@@ -7,5 +7,5 @@ data class PlaylistMetaEntity constructor(
     val playlistEntity: PlaylistEntity,
     val songCount: Int,
     @Embedded(prefix = "firstTrack_")
-    val firstTrack: MusicTrackEntity? = null
+    val firstTrack: MusicTrackEntity? = null,
 )

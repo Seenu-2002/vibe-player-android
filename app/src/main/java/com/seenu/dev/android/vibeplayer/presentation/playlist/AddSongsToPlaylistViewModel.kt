@@ -3,8 +3,8 @@ package com.seenu.dev.android.vibeplayer.presentation.playlist
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.seenu.dev.android.vibeplayer.domain.model.Track
-import com.seenu.dev.android.vibeplayer.domain.usecase.AddSongsToPlaylistUseCase
-import com.seenu.dev.android.vibeplayer.domain.usecase.SearchTracksByNameOrArtistUseCase
+import com.seenu.dev.android.vibeplayer.domain.usecase.playlist.AddSongsToPlaylistUseCase
+import com.seenu.dev.android.vibeplayer.domain.usecase.track.SearchTracksByNameOrArtistUseCase
 import com.seenu.dev.android.vibeplayer.presentation.mapper.toUiModel
 import com.seenu.dev.android.vibeplayer.presentation.model.TrackUiModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -15,7 +15,6 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest

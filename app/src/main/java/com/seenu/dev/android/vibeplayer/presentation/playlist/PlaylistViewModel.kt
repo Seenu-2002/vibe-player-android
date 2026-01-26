@@ -4,8 +4,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.seenu.dev.android.vibeplayer.domain.exceptions.PlaylistAlreadyExistException
 import com.seenu.dev.android.vibeplayer.domain.model.PlaylistMeta
-import com.seenu.dev.android.vibeplayer.domain.usecase.CreatePlaylistUseCase
-import com.seenu.dev.android.vibeplayer.domain.usecase.GetFavoriteTracksPlaylistUseCase
+import com.seenu.dev.android.vibeplayer.domain.usecase.playlist.CreatePlaylistUseCase
+import com.seenu.dev.android.vibeplayer.domain.usecase.track.GetFavoriteTracksPlaylistUseCase
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow

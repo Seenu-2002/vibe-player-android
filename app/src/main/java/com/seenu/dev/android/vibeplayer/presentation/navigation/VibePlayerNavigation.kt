@@ -12,6 +12,7 @@ import com.seenu.dev.android.vibeplayer.presentation.music_list.MusicListScreen
 import com.seenu.dev.android.vibeplayer.presentation.music_player.MusicPlayerScreen
 import com.seenu.dev.android.vibeplayer.presentation.permission.PermissionScreen
 import com.seenu.dev.android.vibeplayer.presentation.playlist.AddSongsToPlaylistScreen
+import com.seenu.dev.android.vibeplayer.presentation.playlist_detail.PlaylistDetailScreen
 import com.seenu.dev.android.vibeplayer.presentation.scan_music_config.ScanMusicScreen
 import com.seenu.dev.android.vibeplayer.presentation.search.TrackSearchScreen
 import kotlin.collections.removeLastOrNull
@@ -64,6 +65,8 @@ fun VibePlayerNavigation(startRoute: Route) {
                                     isFromMiniPlayer = true
                                 )
                                 backstack.add(route)
+                            }, openPlaylistDetailScreen = { playlistId ->
+                                backstack.add(Route.PlaylistDetail(playlistId = playlistId))
                             })
                         }
                     }
@@ -76,7 +79,7 @@ fun VibePlayerNavigation(startRoute: Route) {
                                 isFromMiniPlayer = key.isFromMiniPlayer,
                                 onNavigateUp = {
                                     backstack.removeLastOrNull()
-                                },
+                                }
                             )
                         }
                     }
@@ -108,6 +111,25 @@ fun VibePlayerNavigation(startRoute: Route) {
                                 playlistId = key.playlistId,
                                 onNavigateUp = {
                                     backstack.removeLastOrNull()
+                                }
+                            )
+                        }
+                    }
+
+                    is Route.PlaylistDetail -> {
+                        NavEntry(key) {
+                            PlaylistDetailScreen(
+                                playlistId = key.playlistId,
+                                onNavigateUp = {
+                                    backstack.removeLastOrNull()
+                                },
+                                onAddSongs = { playlistId, playlistName ->
+                                    backstack.add(
+                                        Route.AddSongsToPlaylist(
+                                            playlistId = playlistId,
+                                            playlistName = playlistName
+                                        )
+                                    )
                                 }
                             )
                         }

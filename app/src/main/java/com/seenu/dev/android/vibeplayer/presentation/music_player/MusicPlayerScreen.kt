@@ -79,7 +79,9 @@ fun SharedTransitionScope.MusicPlayerScreen(
 
     LaunchedEffect(trackId, trackUri, isFromMiniPlayer) {
         if (isFromMiniPlayer) {
-
+            viewModel.onIntent(
+                MusicPlayerIntent.LoadStateFromAudioPlayer
+            )
         } else {
             viewModel.onIntent(
                 MusicPlayerIntent.PrepareAndPlay(
