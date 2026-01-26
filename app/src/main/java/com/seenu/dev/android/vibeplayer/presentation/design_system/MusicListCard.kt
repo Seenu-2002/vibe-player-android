@@ -58,7 +58,8 @@ private fun MusicListCardPreview() {
                 artistName = "Artist Name",
                 duration = 215000L,
                 durationLabel = "3:35",
-                filePath = ""
+                filePath = "",
+                isFavorite = false
             )
             MusicListCard(track = music, modifier = Modifier.padding(16.dp))
         }

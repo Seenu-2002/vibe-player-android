@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.seenu.dev.android.vibeplayer.domain.exceptions.PlaylistAlreadyExistException
 import com.seenu.dev.android.vibeplayer.domain.model.PlaylistMeta
 import com.seenu.dev.android.vibeplayer.domain.usecase.CreatePlaylistUseCase
+import com.seenu.dev.android.vibeplayer.domain.usecase.GetFavoriteTracksPlaylistUseCase
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -19,7 +20,8 @@ import org.koin.android.annotation.KoinViewModel
 @KoinViewModel
 class PlaylistViewModel constructor(
     private val createPlaylistUseCase: CreatePlaylistUseCase,
-    private val getPlaylistsUseCase: GetPlaylistsMetaUseCase
+    private val getPlaylistsUseCase: GetPlaylistsMetaUseCase,
+    private val getFavouriteTracksPlaylistUseCase: GetFavoriteTracksPlaylistUseCase
 ) : ViewModel() {
 
     private val _uiState: MutableStateFlow<PlaylistScreenUiState> = MutableStateFlow(
@@ -39,8 +41,10 @@ class PlaylistViewModel constructor(
 
     private fun getPlaylists() {
         viewModelScope.launch {
+            val favouritePlaylist = getFavouriteTracksPlaylistUseCase()
             getPlaylistsUseCase().collect { playlists ->
                 _uiState.value = _uiState.value.copy(
+                    favouritePlaylist = favouritePlaylist,
                     playlists = playlists
                 )
             }
@@ -101,7 +105,7 @@ class PlaylistViewModel constructor(
 }
 
 data class PlaylistScreenUiState constructor(
-    val favouriteSongsCount: Int = 0,
+    val favouritePlaylist: PlaylistMeta? = null,
     val playlists: List<PlaylistMeta> = emptyList(),
     val openCreatePlaylistSheet: Boolean = false,
     val playlistName: String = ""

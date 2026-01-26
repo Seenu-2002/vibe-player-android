@@ -16,5 +16,6 @@ fun Track.toUiModel(): TrackUiModel {
         ),
         albumId = this.albumId,
         filePath = this.filePath,
+        isFavorite = this.isFavorite
     )
 }

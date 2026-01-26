@@ -1,12 +1,14 @@
 package com.seenu.dev.android.vibeplayer.presentation.music_player
 
-import android.R.attr.track
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.google.common.collect.Multimaps.index
 import com.seenu.dev.android.vibeplayer.domain.audio.AudioPlayer
 import com.seenu.dev.android.vibeplayer.domain.audio.PlaybackState
 import com.seenu.dev.android.vibeplayer.domain.model.RepeatMode
 import com.seenu.dev.android.vibeplayer.domain.usecase.GetAllTracksUseCase
+import com.seenu.dev.android.vibeplayer.domain.usecase.GetTrackByUriUseCase
+import com.seenu.dev.android.vibeplayer.domain.usecase.UpdateTrackFavouriteUseCase
 import com.seenu.dev.android.vibeplayer.presentation.mapper.toUiModel
 import com.seenu.dev.android.vibeplayer.presentation.model.TrackUiModel
 import com.seenu.dev.android.vibeplayer.presentation.utils.findWithIndex
@@ -24,11 +26,13 @@ import timber.log.Timber
 @KoinViewModel
 class MusicPlayerViewModel constructor(
     private val audioPlayer: AudioPlayer,
-    private val getAllTracksUseCase: GetAllTracksUseCase
+    private val getAllTracksUseCase: GetAllTracksUseCase,
+    private val updateFavoriteUseCase: UpdateTrackFavouriteUseCase,
+    private val getTrackByUriUseCase: GetTrackByUriUseCase
 ) : ViewModel() {
 
     private val _musicPlayerUiState: MutableStateFlow<MusicPlayerUiState> =
-        MutableStateFlow(createUiState())
+        MutableStateFlow(MusicPlayerUiState())
     val musicPlayerUiState: StateFlow<MusicPlayerUiState> = _musicPlayerUiState.asStateFlow()
 
     init {
@@ -41,52 +45,11 @@ class MusicPlayerViewModel constructor(
         viewModelScope.launch {
             when (intent) {
                 is MusicPlayerIntent.PrepareAndPlay -> {
-                    val tracks = getAllTracksUseCase()
-                    if (tracks.isEmpty()) {
-                        _musicPlayerUiState.emit(
-                            MusicPlayerUiState(
-                                isMusicNotFound = true
-                            )
-                        )
-                    } else {
-                        val trackWithIndex = tracks.findWithIndex {
-                            it.id == intent.trackId
-                        }
+                    updateTrack(trackUri = intent.trackUri)
+                }
 
-                        if (trackWithIndex == null) {
-                            _musicPlayerUiState.emit(
-                                createUiState().copy(
-                                    tracks = tracks.map { it.toUiModel() },
-                                    isMusicNotFound = true
-                                )
-                            )
-                        } else {
-
-                            val (index, track) = trackWithIndex
-
-                            if (audioPlayer.currentTrackIndex() == index) {
-                                return@launch
-                            }
-                            audioPlayer.playTrack(
-                                index
-                            )
-                            trackCurrentTrackPosition()
-                            _musicPlayerUiState.emit(
-                                createUiState().copy(
-                                    isTrackLoaded = true,
-                                    isPlaying = true,
-                                    tracks = tracks.map { it.toUiModel() },
-                                    trackState = TrackUiState.Found(
-                                        track = track.toUiModel(),
-                                        durationMs = track.duration,
-                                        currentPositionMs = 0L
-                                    ),
-                                    hasNext = audioPlayer.hasNext(),
-                                    hasPrevious = audioPlayer.hasPrevious(),
-                                )
-                            )
-                        }
-                    }
+                MusicPlayerIntent.LoadStateFromAudioPlayer -> {
+                    // do nothing
                 }
 
                 MusicPlayerIntent.Play -> {
@@ -124,24 +87,104 @@ class MusicPlayerViewModel constructor(
                 MusicPlayerIntent.RevertShuffleAndPlayFromStart -> {
                     revertShuffleAndPlayFirst()
                 }
+
+                MusicPlayerIntent.MarkFavorite -> {
+                    val trackState = musicPlayerUiState.value.trackState
+                    if (trackState is TrackUiState.Found) {
+                        val track = trackState.track ?: return@launch
+                        updateFavoriteUseCase(track.id, true)
+                        _musicPlayerUiState.emit(
+                            musicPlayerUiState.value.copy(
+                                trackState = trackState.copy(
+                                    track = track.copy(
+                                        isFavorite = true
+                                    )
+                                )
+                            )
+                        )
+                    }
+                }
+
+                MusicPlayerIntent.UnmarkFavorite -> {
+                    val trackState = musicPlayerUiState.value.trackState
+                    if (trackState is TrackUiState.Found) {
+                        val track = trackState.track ?: return@launch
+                        updateFavoriteUseCase(track.id, false)
+                        _musicPlayerUiState.emit(
+                            musicPlayerUiState.value.copy(
+                                trackState = trackState.copy(
+                                    track = track.copy(
+                                        isFavorite = false
+                                    )
+                                )
+                            )
+                        )
+                    }
+                }
             }
         }
     }
 
+    private suspend fun updateTrack(trackUri: String?) {
+        if (trackUri == null) {
+            _musicPlayerUiState.emit(
+                MusicPlayerUiState(
+                    isMusicNotFound = true,
+                    isTrackLoaded = false
+                )
+            )
+            return
+        }
+
+        val track = getTrackByUriUseCase(
+            trackUri
+        )
+
+        if (track == null) {
+            _musicPlayerUiState.emit(
+                MusicPlayerUiState(
+                    isMusicNotFound = true,
+                    isTrackLoaded = false
+                )
+            )
+        } else {
+            _musicPlayerUiState.emit(
+                createUiState().copy(
+                    isMusicNotFound = false,
+                    isTrackLoaded = true
+                )
+            )
+
+            audioPlayer.playTrack(
+                uri = track.filePath
+            )
+            trackCurrentTrackPosition()
+            _musicPlayerUiState.emit(
+                createUiState().copy(
+                    isTrackLoaded = true,
+                    isPlaying = true,
+                    trackState = TrackUiState.Found(
+                        track = track.toUiModel(),
+                        durationMs = track.duration,
+                        currentPositionMs = 0L
+                    ),
+                    hasNext = audioPlayer.hasNext(),
+                    hasPrevious = audioPlayer.hasPrevious(),
+                )
+            )
+        }
+    }
+
+
     private suspend fun revertShuffleAndPlayFirst() {
 
-        val tracks = if (!_musicPlayerUiState.value.isTrackLoaded) {
-            getAllTracksUseCase().map { it.toUiModel() }
-        } else {
-            musicPlayerUiState.value.tracks
-        }
+        val tracks = getAllTracksUseCase().map { it.toUiModel() }
 
         val track = tracks.firstOrNull() ?: return
         _musicPlayerUiState.emit(
             createUiState().copy(
                 isTrackLoaded = true,
                 isPlaying = true,
-                tracks = tracks,
                 trackState = TrackUiState.Found(
                     track = track,
                     durationMs = track.duration,
@@ -156,28 +199,26 @@ class MusicPlayerViewModel constructor(
     }
 
     private suspend fun shuffleAndPlay() {
-        val tracks = if (!_musicPlayerUiState.value.isTrackLoaded) {
-            val tracks = getAllTracksUseCase().map { it.toUiModel() }
-            _musicPlayerUiState.emit(
-                createUiState().copy(
-                    isTrackLoaded = true,
-                    isPlaying = true,
-                    tracks = tracks,
-                    hasNext = audioPlayer.hasNext(),
-                    hasPrevious = audioPlayer.hasPrevious(),
-                )
-            )
-            tracks
-        } else _musicPlayerUiState.value.tracks
         audioPlayer.shuffle(true)
-        audioPlayer.playTrack(
-            tracks.indices.random()
-        )
+        audioPlayer.playRandomTrack()
     }
 
     private suspend fun updateCurrentTrack() {
-        val index = audioPlayer.currentTrackIndex()
-        val track = musicPlayerUiState.value.tracks.getOrNull(index)
+
+        val trackUri = audioPlayer.currentTrackUri()
+        if (trackUri == null) {
+            _musicPlayerUiState.emit(
+                _musicPlayerUiState.value.copy(
+                    trackState = TrackUiState.NotFound,
+                    hasNext = audioPlayer.hasNext(),
+                    hasPrevious = audioPlayer.hasPrevious()
+                )
+            )
+            return
+        }
+
+        val track = getTrackByUriUseCase(trackUri)?.toUiModel()
+
         if (track == null) {
             _musicPlayerUiState.emit(
                 _musicPlayerUiState.value.copy(
@@ -201,10 +242,11 @@ class MusicPlayerViewModel constructor(
         }
     }
 
+    // FIXME: Optimization needed -> Calling .copy on .copy in the usage places.
     private fun createUiState(): MusicPlayerUiState {
         val isShuffled = audioPlayer.isShuffleEnabled
         val repeatMode = audioPlayer.repeatMode
-        return MusicPlayerUiState(
+        return _musicPlayerUiState.value.copy(
             isShuffleEnabled = isShuffled,
             repeatMode = repeatMode,
             hasNext = audioPlayer.hasNext(),
@@ -237,8 +279,10 @@ class MusicPlayerViewModel constructor(
         audioPlayer.playbackState.collectLatest {
             when (it) {
                 PlaybackState.Playing -> {
-                    val trackIndex = audioPlayer.currentTrackIndex()
-                    val track = musicPlayerUiState.value.tracks.getOrNull(trackIndex)
+                    val track = getTrackByUriUseCase(
+                        audioPlayer.currentTrackUri() ?: ""
+                    )?.toUiModel()
+
                     _musicPlayerUiState.emit(
                         musicPlayerUiState.value.copy(
                             isPlaying = true,
@@ -252,10 +296,12 @@ class MusicPlayerViewModel constructor(
                 }
 
                 PlaybackState.Paused -> {
-                    val trackIndex = audioPlayer.currentTrackIndex()
-                    val track = musicPlayerUiState.value.tracks.getOrNull(trackIndex)
+                    val track = getTrackByUriUseCase(
+                        audioPlayer.currentTrackUri() ?: ""
+                    )?.toUiModel()
+
                     _musicPlayerUiState.emit(
-                        musicPlayerUiState.value.copy(
+                        createUiState().copy(
                             isPlaying = false,
                             trackState = TrackUiState.Found(
                                 track = track,
@@ -269,8 +315,10 @@ class MusicPlayerViewModel constructor(
                 PlaybackState.SeekbarJump -> {
                     val trackState =
                         if (musicPlayerUiState.value.trackState is TrackUiState.Found) {
-                            val currentTrackIndex = audioPlayer.currentTrackIndex()
-                            val track = musicPlayerUiState.value.tracks.getOrNull(currentTrackIndex)
+                            val track = getTrackByUriUseCase(
+                                audioPlayer.currentTrackUri() ?: ""
+                            )?.toUiModel()
+
                             if (track != null) {
                                 TrackUiState.Found(
                                     track = track,
@@ -284,7 +332,7 @@ class MusicPlayerViewModel constructor(
                             musicPlayerUiState.value.trackState
                         }
                     _musicPlayerUiState.emit(
-                        musicPlayerUiState.value.copy(
+                        createUiState().copy(
                             trackState = trackState
                         )
                     )
@@ -298,7 +346,7 @@ class MusicPlayerViewModel constructor(
                     val isShuffled = audioPlayer.isShuffleEnabled
                     Timber.d("Shuffle mode changed: $isShuffled")
                     _musicPlayerUiState.emit(
-                        musicPlayerUiState.value.copy(
+                        createUiState().copy(
                             isShuffleEnabled = isShuffled
                         )
                     )
@@ -308,7 +356,7 @@ class MusicPlayerViewModel constructor(
                     val repeatMode = audioPlayer.repeatMode
                     Timber.d("Repeat mode changed: $repeatMode")
                     _musicPlayerUiState.emit(
-                        musicPlayerUiState.value.copy(
+                        createUiState().copy(
                             repeatMode = repeatMode
                         )
                     )
@@ -327,7 +375,6 @@ data class MusicPlayerUiState constructor(
     val isTrackLoaded: Boolean = false,
     val isPlaying: Boolean = false,
     val isMusicNotFound: Boolean = false,
-    val tracks: List<TrackUiModel> = emptyList(),
     val hasNext: Boolean = false,
     val hasPrevious: Boolean = false,
     val isShuffleEnabled: Boolean = false,
@@ -349,7 +396,10 @@ sealed interface TrackUiState {
 
 
 sealed interface MusicPlayerIntent {
-    data class PrepareAndPlay constructor(val trackId: Long) : MusicPlayerIntent
+    data class PrepareAndPlay constructor(val trackId: Long, val trackUri: String) :
+        MusicPlayerIntent
+
+    data object LoadStateFromAudioPlayer : MusicPlayerIntent
     data object Play : MusicPlayerIntent
     data object Pause : MusicPlayerIntent
     data object Next : MusicPlayerIntent
@@ -361,5 +411,8 @@ sealed interface MusicPlayerIntent {
 
     data object EnableShuffleAndPlay : MusicPlayerIntent
     data object RevertShuffleAndPlayFromStart : MusicPlayerIntent
+
+    data object MarkFavorite : MusicPlayerIntent
+    data object UnmarkFavorite : MusicPlayerIntent
 
 }

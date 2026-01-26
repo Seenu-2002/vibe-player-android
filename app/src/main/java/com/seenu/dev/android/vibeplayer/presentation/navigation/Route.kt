@@ -18,7 +18,7 @@ sealed interface Route : NavKey {
 
 
     @Serializable
-    data class MusicPlayer constructor(val trackId: Long) : Route
+    data class MusicPlayer constructor(val trackId: Long, val trackUri: String, val isFromMiniPlayer: Boolean) : Route
 
     @Serializable
 

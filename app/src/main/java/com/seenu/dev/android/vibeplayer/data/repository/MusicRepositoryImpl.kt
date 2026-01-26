@@ -37,6 +37,27 @@ class MusicRepositoryImpl constructor(
         return database.musicDao.getTrackById(trackId)?.toDomain()
     }
 
+    override fun getTrackByIdFlow(trackId: Long): Flow<Track?> {
+        return database.musicDao.getTrackByIdFlow(trackId).map { it?.toDomain() }
+    }
+
+    override suspend fun getTrackByUri(trackUri: String): Track? {
+        return database.musicDao.getTrackByUri(trackUri)?.toDomain()
+    }
+
+    override suspend fun getFavoriteTracks(): List<Track> {
+        return database.musicDao.getFavoriteTracks().map { it.toDomain() }
+    }
+
+    override fun getFavoriteTracksFlow(): Flow<List<Track>> {
+        return database.musicDao.getFavoriteTracksFlow()
+            .map { list -> list.map { it.toDomain() } }
+    }
+
+    override suspend fun getFavoriteTracksCount(): Int {
+        return database.musicDao.getFavoriteTracksCount()
+    }
+
     override suspend fun searchTracksByNameOrArtist(query: String): List<Track> {
         return database.musicDao.searchTracksByNameOrArtist(query).map { it.toDomain() }
     }
@@ -81,6 +102,10 @@ class MusicRepositoryImpl constructor(
             playlistId = playlistId,
             trackIds = songIds
         )
+    }
+
+    override suspend fun updateTrackFavourite(trackId: Long, isFavourite: Boolean) {
+        return database.musicDao.updateTrackFavourite(trackId, isFavourite)
     }
 
 }

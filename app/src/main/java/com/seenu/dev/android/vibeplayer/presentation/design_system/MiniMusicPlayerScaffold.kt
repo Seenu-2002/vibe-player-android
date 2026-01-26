@@ -4,6 +4,7 @@ import androidx.compose.animation.Animatable
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
@@ -17,7 +18,11 @@ import androidx.compose.material3.FabPosition
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -34,6 +39,7 @@ fun SharedTransitionScope.MiniMusicPlayerScaffold(
     topBar: @Composable () -> Unit = {},
     modifier: Modifier = Modifier,
     floatingActionButton: @Composable () -> Unit = {},
+    onMiniPlayerClick: () -> Unit = {},
     snackbarHost: @Composable () -> Unit = {},
     viewModel: MusicPlayerViewModel = koinActivityViewModel(),
     content: @Composable BoxScope.(Boolean) -> Unit,
@@ -41,9 +47,17 @@ fun SharedTransitionScope.MiniMusicPlayerScaffold(
     val trackUiState by viewModel.musicPlayerUiState.collectAsStateWithLifecycle()
 
     val trackState = trackUiState.trackState as? TrackUiState.Found?
-    val showMiniPlayer =
-        trackUiState.isTrackLoaded && trackState != null && trackState.track != null
-    Timber.d("MiniMusicPlayerScaffold: showMiniPlayer=$showMiniPlayer")
+
+    var showMiniPlayer by remember {
+        mutableStateOf(false)
+    }
+
+    LaunchedEffect(trackUiState, trackState) {
+        showMiniPlayer =
+            trackUiState.isTrackLoaded && trackState != null && trackState.track != null
+        Timber.d("MiniMusicPlayerScaffold: showMiniPlayer=$showMiniPlayer -> ${trackUiState.isTrackLoaded} :: ${trackState != null} :: ${trackState?.track != null}")
+    }
+
 
     Scaffold(
         modifier = modifier,
@@ -71,8 +85,14 @@ fun SharedTransitionScope.MiniMusicPlayerScaffold(
                 }
             }
             AnimatedVisibility(showMiniPlayer) {
-                val trackState = trackState!!
-                val track = trackState.track!!
+                val trackState = trackState
+                val track = trackState?.track
+
+                if (trackState == null || track == null) {
+                    showMiniPlayer = false
+                    return@AnimatedVisibility
+                }
+
                 MiniMusicPlayer(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -82,7 +102,8 @@ fun SharedTransitionScope.MiniMusicPlayerScaffold(
                                 topStart = 12.dp,
                                 topEnd = 12.dp
                             )
-                        ),
+                        )
+                        .clickable(onClick = onMiniPlayerClick),
                     track = track,
                     isPlaying = trackUiState.isPlaying,
                     currentPos = trackState.currentPositionMs,

@@ -14,7 +14,8 @@ fun MusicTrackEntity.toDomain(): Track {
         album = this.album,
         size = this.size,
         albumId = this.albumId,
-        duration = this.duration
+        duration = this.duration,
+        isFavorite = this.isFavorite
     )
 }
 
@@ -28,6 +29,7 @@ fun Track.toEntity(): MusicTrackEntity {
         albumId = this.albumId,
         album = this.album,
         size = this.size,
-        duration = this.duration
+        duration = this.duration,
+        isFavorite = this.isFavorite
     )
 }

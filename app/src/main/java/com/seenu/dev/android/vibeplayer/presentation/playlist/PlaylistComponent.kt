@@ -124,8 +124,8 @@ fun PlaylistComponent(
             Text(
                 text = pluralStringResource(
                     R.plurals.playlist_quantity,
-                    count = uiState.playlists.size,
-                    uiState.playlists.size
+                    count = uiState.playlists.size + 1,
+                    uiState.playlists.size + 1
                 ),
                 style = MaterialTheme.typography.bodyLargeMedium,
                 color = MaterialTheme.colorScheme.onSecondary
@@ -154,7 +154,7 @@ fun PlaylistComponent(
 
         val horizontalPadding = LocalDimensions.current.musicListScreenDimensions.horizontalPadding
         FavouritesPlaylistRow(
-            songsCount = uiState.favouriteSongsCount,
+            songsCount = uiState.favouritePlaylist?.songsCount ?: 0,
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = horizontalPadding / 2, vertical = 6.dp)

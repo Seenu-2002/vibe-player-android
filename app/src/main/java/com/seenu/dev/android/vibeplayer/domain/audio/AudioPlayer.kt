@@ -15,6 +15,8 @@ interface AudioPlayer {
     fun findTrackIndex(uri: String): Int
     fun play()
     fun playTrack(index: Int)
+    fun playTrack(uri: String)
+    fun playRandomTrack()
     fun pause()
     fun seekTo(positionMs: Long)
     fun setSource(path: String)
@@ -23,6 +25,7 @@ interface AudioPlayer {
     fun playNext()
     fun playPrevious()
     fun currentTrackIndex(): Int
+    fun currentTrackUri(): String?
     fun clearTracks()
     fun loadTracks(paths: List<String>, startIndex: Int = 0)
     fun getLoadedTracks(): List<MediaStore.Audio.Media>

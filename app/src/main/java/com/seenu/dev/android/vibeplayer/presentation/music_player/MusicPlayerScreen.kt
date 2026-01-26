@@ -60,7 +60,7 @@ import org.koin.compose.viewmodel.koinActivityViewModel
 private fun MusicPlayerScreenPreview() {
     VibePlayerTheme {
         SharedTransitionScope {
-            MusicPlayerScreen(trackId = 121L, onNavigateUp = {})
+            MusicPlayerScreen(trackId = 121L, trackUri = "", isFromMiniPlayer = false, onNavigateUp = {})
         }
     }
 }
@@ -69,18 +69,25 @@ private fun MusicPlayerScreenPreview() {
 @Composable
 fun SharedTransitionScope.MusicPlayerScreen(
     trackId: Long,
+    trackUri: String,
+    isFromMiniPlayer: Boolean,
     onNavigateUp: () -> Unit
 ) {
     val viewModel: MusicPlayerViewModel = koinActivityViewModel()
     val uiState by viewModel.musicPlayerUiState.collectAsStateWithLifecycle()
     val trackState = uiState.trackState as? TrackUiState.Found?
 
-    LaunchedEffect(trackId) {
-        viewModel.onIntent(
-            MusicPlayerIntent.PrepareAndPlay(
-                trackId = trackId
+    LaunchedEffect(trackId, trackUri, isFromMiniPlayer) {
+        if (isFromMiniPlayer) {
+
+        } else {
+            viewModel.onIntent(
+                MusicPlayerIntent.PrepareAndPlay(
+                    trackId = trackId,
+                    trackUri = trackUri
+                )
             )
-        )
+        }
     }
 
     Scaffold(
@@ -95,6 +102,59 @@ fun SharedTransitionScope.MusicPlayerScreen(
                             onNavigateUp()
                         }
                     )
+                },
+                actions = {
+                    IconButton(
+                        onClick = {
+
+                        },
+                        colors = IconButtonDefaults.iconButtonColors(
+                            containerColor = MaterialTheme.colorScheme.buttonHover,
+                            contentColor = MaterialTheme.colorScheme.onSecondary
+                        )
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_playlist),
+                            contentDescription = "Playlist Icon",
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
+
+                    IconButton(
+                        onClick = {
+                            val trackState = uiState.trackState
+                            if (trackState is TrackUiState.Found && trackState.track != null) {
+                                val isFavorite = trackState.track.isFavorite
+                                if (isFavorite) {
+                                    viewModel.onIntent(
+                                        MusicPlayerIntent.UnmarkFavorite
+                                    )
+                                } else {
+                                    viewModel.onIntent(
+                                        MusicPlayerIntent.MarkFavorite
+                                    )
+                                }
+                            }
+                        },
+                        colors = IconButtonDefaults.iconButtonColors(
+                            containerColor = MaterialTheme.colorScheme.buttonHover,
+                            contentColor = MaterialTheme.colorScheme.onPrimary
+                        )
+                    ) {
+                        val iconRes =
+                            (uiState.trackState as? TrackUiState.Found)?.track?.isFavorite?.let {
+                                if (it) {
+                                    R.drawable.ic_heart_filled
+                                } else {
+                                    R.drawable.ic_heart_outline
+                                }
+                            } ?: R.drawable.ic_heart_outline
+                        Icon(
+                            painter = painterResource(iconRes),
+                            contentDescription = "Favorite Icon",
+                            modifier = Modifier.size(16.dp),
+                        )
+                    }
                 }
             )
         }

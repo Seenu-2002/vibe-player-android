@@ -47,12 +47,23 @@ fun VibePlayerNavigation(startRoute: Route) {
                                     )
                                 )
                             }, onPlay = { track ->
-                                val route = Route.MusicPlayer(track.id)
+                                val route = Route.MusicPlayer(
+                                    trackId = track.id,
+                                    trackUri = track.filePath,
+                                    isFromMiniPlayer = false
+                                )
                                 backstack.add(route)
                             }, onScanMusic = {
                                 backstack.add(Route.ScanMusic)
                             }, onSearch = {
                                 backstack.add(Route.TrackSearch)
+                            }, onMiniPlayerClick = {
+                                val route = Route.MusicPlayer(
+                                    trackId = -1L,
+                                    trackUri = "",
+                                    isFromMiniPlayer = true
+                                )
+                                backstack.add(route)
                             })
                         }
                     }
@@ -61,6 +72,8 @@ fun VibePlayerNavigation(startRoute: Route) {
                         NavEntry(key) {
                             MusicPlayerScreen(
                                 trackId = key.trackId,
+                                trackUri = key.trackUri,
+                                isFromMiniPlayer = key.isFromMiniPlayer,
                                 onNavigateUp = {
                                     backstack.removeLastOrNull()
                                 },

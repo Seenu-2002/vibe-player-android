@@ -9,4 +9,9 @@ data class PlaylistMeta constructor(
     val playlist: Playlist,
     val songsCount: Int,
     val firstTrack: Track? = null,
-)
+) {
+    companion object {
+        const val FAVOURITE_PLAYLIST_ID = -1L
+        const val FAVOURITE_PLAYLIST_NAME = "Favorites"
+    }
+}

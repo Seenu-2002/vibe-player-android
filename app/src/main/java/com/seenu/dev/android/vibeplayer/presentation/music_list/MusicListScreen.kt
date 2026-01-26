@@ -82,6 +82,7 @@ fun SharedTransitionScope.MusicListScreen(
     onPlay: (TrackUiModel) -> Unit,
     onScanMusic: () -> Unit,
     onSearch: () -> Unit,
+    onMiniPlayerClick: () -> Unit
 ) {
 
     val viewModel: MusicListViewModel = koinViewModel()
@@ -123,6 +124,7 @@ fun SharedTransitionScope.MusicListScreen(
     MiniMusicPlayerScaffold(
         modifier = Modifier.fillMaxSize(),
         viewModel = playerViewModel,
+        onMiniPlayerClick = onMiniPlayerClick,
         topBar = {
             TopAppBar(
                 title = {

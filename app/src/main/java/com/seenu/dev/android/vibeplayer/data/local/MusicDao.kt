@@ -7,6 +7,7 @@ import androidx.room.Transaction
 import androidx.room.Upsert
 import com.seenu.dev.android.vibeplayer.data.model.MusicTrackEntity
 import com.seenu.dev.android.vibeplayer.data.model.PlaylistMetaEntity
+import com.seenu.dev.android.vibeplayer.domain.model.Track
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -36,6 +37,16 @@ interface MusicDao {
         "SELECT * FROM music_track_table WHERE trackId = :id LIMIT 1"
     )
     suspend fun getTrackById(id: Long): MusicTrackEntity?
+
+    @Query(
+        "SELECT * FROM music_track_table WHERE trackId = :id LIMIT 1"
+    )
+    fun getTrackByIdFlow(id: Long): Flow<MusicTrackEntity?>
+
+    @Query(
+        "SELECT * FROM music_track_table WHERE path = :trackUri LIMIT 1"
+    )
+    suspend fun getTrackByUri(trackUri: String): MusicTrackEntity?
 
     @Transaction
     suspend fun updateAllInsertedTracks(tracks: List<MusicTrackEntity>) {
@@ -77,7 +88,8 @@ interface MusicDao {
             t.albumId   AS firstTrack_albumId,
             t.album     AS firstTrack_album,
             t.size      AS firstTrack_size,
-            t.duration  AS firstTrack_duration
+            t.duration  AS firstTrack_duration,
+            t.isFavorite AS firstTrack_isFavorite
     
         FROM playlists p
         LEFT JOIN playlist_track_cross_ref pc
@@ -116,5 +128,19 @@ interface MusicDao {
         val count = getPlaylistCountByName(playlistName)
         return count > 0
     }
+
+    @Query(
+        "UPDATE music_track_table SET isFavorite = :isFavourite WHERE trackId = :trackId"
+    )
+    suspend fun updateTrackFavourite(trackId: Long, isFavourite: Boolean)
+
+    @Query("SELECT COUNT(*) FROM music_track_table WHERE isFavorite = 1")
+    suspend fun getFavoriteTracksCount(): Int
+
+    @Query("SELECT * FROM music_track_table WHERE isFavorite = 1")
+    suspend fun getFavoriteTracks(): List<MusicTrackEntity>
+
+    @Query("SELECT * FROM music_track_table WHERE isFavorite = 1")
+    fun getFavoriteTracksFlow(): Flow<List<MusicTrackEntity>>
 
 }
