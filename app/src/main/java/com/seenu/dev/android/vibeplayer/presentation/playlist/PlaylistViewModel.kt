@@ -4,7 +4,10 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.seenu.dev.android.vibeplayer.domain.exceptions.PlaylistAlreadyExistException
 import com.seenu.dev.android.vibeplayer.domain.model.PlaylistMeta
+import com.seenu.dev.android.vibeplayer.domain.usecase.playlist.ChangePlaylistCoverImageUseCase
 import com.seenu.dev.android.vibeplayer.domain.usecase.playlist.CreatePlaylistUseCase
+import com.seenu.dev.android.vibeplayer.domain.usecase.playlist.DeletePlaylistUseCase
+import com.seenu.dev.android.vibeplayer.domain.usecase.playlist.RenamePlaylistUseCase
 import com.seenu.dev.android.vibeplayer.domain.usecase.track.GetFavoriteTracksPlaylistUseCase
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -21,7 +24,10 @@ import org.koin.android.annotation.KoinViewModel
 class PlaylistViewModel constructor(
     private val createPlaylistUseCase: CreatePlaylistUseCase,
     private val getPlaylistsUseCase: GetPlaylistsMetaUseCase,
-    private val getFavouriteTracksPlaylistUseCase: GetFavoriteTracksPlaylistUseCase
+    private val getFavouriteTracksPlaylistUseCase: GetFavoriteTracksPlaylistUseCase,
+    private val renamePlaylistUseCase: RenamePlaylistUseCase,
+    private val changePlaylistCoverImageUseCase: ChangePlaylistCoverImageUseCase,
+    private val deletePlaylistUseCase: DeletePlaylistUseCase
 ) : ViewModel() {
 
     private val _uiState: MutableStateFlow<PlaylistScreenUiState> = MutableStateFlow(
@@ -98,6 +104,79 @@ class PlaylistViewModel constructor(
                         playlistName = intent.name
                     )
                 }
+
+                is PlaylistScreenIntent.OpenPlaylistActionsSheet -> {
+                    _uiState.value = _uiState.value.copy(
+                        actionPlaylistMeta = intent.meta
+                    )
+                }
+
+                PlaylistScreenIntent.OnActionsSheetClosed -> {
+                    _uiState.value = _uiState.value.copy(
+                        actionPlaylistMeta = null
+                    )
+                }
+
+                is PlaylistScreenIntent.OpenRenamePlaylistSheet -> {
+                    _uiState.value = _uiState.value.copy(
+                        renamePlaylistMeta = intent.meta,
+                        actionPlaylistMeta = null
+                    )
+                }
+
+                is PlaylistScreenIntent.RenamePlaylist -> {
+                    renamePlaylistUseCase(
+                        intent.meta.playlist.id,
+                        intent.newName
+                    )
+                    _uiState.value = _uiState.value.copy(
+                        renamePlaylistMeta = null
+                    )
+                }
+
+                PlaylistScreenIntent.CloseRenamePlaylistSheet -> {
+                    _uiState.value = _uiState.value.copy(
+                        renamePlaylistMeta = null
+                    )
+                }
+
+                is PlaylistScreenIntent.DeletePlaylist -> {
+                    deletePlaylistUseCase(intent.id)
+                    _uiState.value = _uiState.value.copy(
+                        actionPlaylistMeta = null
+                    )
+                }
+
+                is PlaylistScreenIntent.ChangePlaylistCoverImage -> {
+                    _uiState.value = _uiState.value.copy(
+                        changeCoverImagePlaylistMeta = intent.meta,
+                        actionPlaylistMeta = null
+                    )
+                    _sideEffect.emit(
+                        PlaylistScreenSideEffect.OpenImagePickerForCoverImage
+                    )
+                }
+
+                is PlaylistScreenIntent.UpdateCoverImagePlaylist -> {
+                    changePlaylistCoverImageUseCase(
+                        playlistId = intent.meta.playlist.id,
+                        coverPath = intent.coverImagePath,
+                    )
+                    _uiState.value = _uiState.value.copy(
+                        changeCoverImagePlaylistMeta = intent.meta,
+                        actionPlaylistMeta = null
+                    )
+                    _sideEffect.emit(
+                        PlaylistScreenSideEffect.OpenImagePickerForCoverImage
+                    )
+                }
+
+
+                is PlaylistScreenIntent.CloseChangeCoverImageSheet -> {
+                    _uiState.value = _uiState.value.copy(
+                        changeCoverImagePlaylistMeta = null
+                    )
+                }
             }
         }
     }
@@ -108,18 +187,32 @@ data class PlaylistScreenUiState constructor(
     val favouritePlaylist: PlaylistMeta? = null,
     val playlists: List<PlaylistMeta> = emptyList(),
     val openCreatePlaylistSheet: Boolean = false,
-    val playlistName: String = ""
+    val playlistName: String = "",
+    val actionPlaylistMeta: PlaylistMeta? = null,
+    val renamePlaylistMeta: PlaylistMeta? = null,
+    val changeCoverImagePlaylistMeta: PlaylistMeta? = null
 )
 
 sealed interface PlaylistScreenIntent {
     data class CreatePlaylist(val name: String) : PlaylistScreenIntent
     data object OpenCreatePlaylistSheet : PlaylistScreenIntent
     data object CloseCreatePlaylistSheet : PlaylistScreenIntent
-
     data class UpdatePlaylistName(val name: String) : PlaylistScreenIntent
+    data class OpenPlaylistActionsSheet(val meta: PlaylistMeta) : PlaylistScreenIntent
+    data object OnActionsSheetClosed : PlaylistScreenIntent
+    data class DeletePlaylist(val id: Long) : PlaylistScreenIntent
+    data class OpenRenamePlaylistSheet(val meta: PlaylistMeta) : PlaylistScreenIntent
+    data object CloseRenamePlaylistSheet : PlaylistScreenIntent
+    data class RenamePlaylist(val meta: PlaylistMeta, val newName: String) : PlaylistScreenIntent
+    data class ChangePlaylistCoverImage(val meta: PlaylistMeta) : PlaylistScreenIntent
+    data class UpdateCoverImagePlaylist(val meta: PlaylistMeta, val coverImagePath: String) : PlaylistScreenIntent
+    data object CloseChangeCoverImageSheet : PlaylistScreenIntent
 }
 
 sealed interface PlaylistScreenSideEffect {
     data class ShowPlaylistAlreadyExistsMessage(val name: String) : PlaylistScreenSideEffect
-    data class OnPlaylistCreated constructor(val id: Long, val name: String) : PlaylistScreenSideEffect
+    data class OnPlaylistCreated constructor(val id: Long, val name: String) :
+        PlaylistScreenSideEffect
+
+    data object OpenImagePickerForCoverImage : PlaylistScreenSideEffect
 }

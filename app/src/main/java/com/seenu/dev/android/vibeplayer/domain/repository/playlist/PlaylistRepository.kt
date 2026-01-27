@@ -18,4 +18,10 @@ interface PlaylistRepository {
 
     suspend fun getPlaylistMetaById(playlistId: Long): PlaylistMeta?
 
+    suspend fun deletePlaylist(playlistId: Long)
+
+    suspend fun updatePlaylistName(playlistId: Long, newName: String)
+
+    suspend fun updatePlaylistCover(playlistId: Long, coverPath: String)
+
 }

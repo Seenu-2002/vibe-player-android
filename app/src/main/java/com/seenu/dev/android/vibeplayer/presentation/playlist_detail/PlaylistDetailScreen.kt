@@ -1,8 +1,13 @@
 package com.seenu.dev.android.vibeplayer.presentation.playlist_detail
 
+import android.R.attr.text
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -17,6 +22,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -25,11 +31,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.seenu.dev.android.vibeplayer.R
 import com.seenu.dev.android.vibeplayer.domain.model.PlaylistMeta
 import com.seenu.dev.android.vibeplayer.presentation.design_system.MusicListCard
 import com.seenu.dev.android.vibeplayer.presentation.design_system.MusicListCardSelectionMode
@@ -37,6 +48,7 @@ import com.seenu.dev.android.vibeplayer.presentation.design_system.ShuffleAndPla
 import com.seenu.dev.android.vibeplayer.presentation.design_system.VibePlayerNavIconButton
 import com.seenu.dev.android.vibeplayer.presentation.model.TrackUiModel
 import com.seenu.dev.android.vibeplayer.presentation.music_player.MusicPlayerViewModel
+import com.seenu.dev.android.vibeplayer.presentation.theme.HostGrotesk
 import com.seenu.dev.android.vibeplayer.presentation.theme.VibePlayerTheme
 import org.koin.androidx.compose.koinViewModel
 import org.koin.compose.viewmodel.koinActivityViewModel
@@ -55,7 +67,8 @@ private fun PlaylistDetailScreenPreview() {
 fun PlaylistDetailScreen(
     playlistId: Long,
     onNavigateUp: () -> Unit,
-    onAddSongs: (Long, String) -> Unit = { _, _ -> }
+    onAddSongs: (Long, String) -> Unit = { _, _ -> },
+    openPlayerScreen: () -> Unit = {}
 ) {
     val viewModel: PlaylistDetailViewModel =
         koinViewModel(parameters = { parametersOf(playlistId) }, key = "playlist_$playlistId")
@@ -109,8 +122,6 @@ fun PlaylistDetailContent(
             .fillMaxSize()
             .padding(16.dp)
     ) {
-        // FIXME: Handle empty playlist screen
-
         item {
             Column(
                 modifier = Modifier.fillMaxWidth(),
@@ -120,7 +131,10 @@ fun PlaylistDetailContent(
                     modifier = Modifier
                         .sizeIn(maxWidth = 200.dp, maxHeight = 200.dp)
                         .aspectRatio(1F)
-                        .background(color = MaterialTheme.colorScheme.outline, shape = CircleShape)
+                        .background(
+                            color = MaterialTheme.colorScheme.outline,
+                            shape = CircleShape
+                        )
                         .padding(8.dp)
                 )
                 Spacer(modifier = Modifier.height(12.dp))
@@ -135,13 +149,21 @@ fun PlaylistDetailContent(
             }
         }
         item {
-            ShuffleAndPlayButtonRow(
-                totalSongsCount = tracks.size,
-                showAddButton = true,
-                onShuffleAndPlay = onShuffleAndPlay,
-                onPlay = onPlay,
-                onAdd = onAdd,
-            )
+            if (tracks.isEmpty()) {
+                EmptyPlaylist(
+                    onAdd = onAdd,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                )
+            } else {
+                ShuffleAndPlayButtonRow(
+                    totalSongsCount = tracks.size,
+                    showAddButton = true,
+                    onShuffleAndPlay = onShuffleAndPlay,
+                    onPlay = onPlay,
+                    onAdd = onAdd,
+                )
+            }
         }
 
         items(tracks.size) { index ->
@@ -167,7 +189,46 @@ fun EmptyPlaylist(
     onAdd: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Text(
+            text = stringResource(R.string.no_songs),
+            fontSize = 15.sp,
+            fontFamily = HostGrotesk,
+            color = MaterialTheme.colorScheme.onSecondary
+        )
 
+        Row(
+            modifier = Modifier
+                .border(
+                    width = 1.dp,
+                    color = MaterialTheme.colorScheme.outline,
+                    shape = CircleShape
+                )
+                .clip(CircleShape)
+                .clickable(onClick = onAdd)
+                .padding(horizontal = 24.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.ic_plus),
+                contentDescription = "Add Songs to playlist",
+                tint = MaterialTheme.colorScheme.onPrimary
+            )
+            Text(
+                text = stringResource(R.string.add_songs),
+                fontSize = 15.sp,
+                fontFamily = HostGrotesk,
+                color = MaterialTheme.colorScheme.onSecondary,
+                modifier = Modifier
+            )
+
+        }
     }
 }

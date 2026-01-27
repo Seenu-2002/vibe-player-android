@@ -30,4 +30,9 @@
     <string name="playlist_count">My Playlists (%1$s)</string>
     <string name="playlist_already_exists">Playlist with this name (%1$s) already exists.</string>
     <string name="ok">OK</string>
+    <string name="no_songs">No songs found</string>
+    <string name="rename">Rename</string>
+    <string name="change_cover">Change Cover</string>
+    <string name="delete">Delete</string>
+    <string name="rename_playlist">Rename Playlist</string>
 </resources>

@@ -51,6 +51,7 @@ import com.seenu.dev.android.vibeplayer.domain.model.PlaylistMeta
 import com.seenu.dev.android.vibeplayer.presentation.design_system.CreatePlaylistBottomSheet
 import com.seenu.dev.android.vibeplayer.presentation.design_system.FavouritePlaylistThumbnail
 import com.seenu.dev.android.vibeplayer.presentation.design_system.MusicDefaultImageThumbnail
+import com.seenu.dev.android.vibeplayer.presentation.design_system.PlaylistActionBottomSheet
 import com.seenu.dev.android.vibeplayer.presentation.design_system.PlaylistImage
 import com.seenu.dev.android.vibeplayer.presentation.design_system.dimension.LocalDimensions
 import com.seenu.dev.android.vibeplayer.presentation.shared_vm.PlaylistSharedSideEffect
@@ -96,6 +97,10 @@ fun PlaylistComponent(
                 showSnackBar(
                     context.getString(R.string.playlist_already_exists, sideEffect.name)
                 )
+            }
+
+            is PlaylistScreenSideEffect.OpenImagePickerForCoverImage -> {
+                TODO()
             }
         }
     }
@@ -172,7 +177,30 @@ fun PlaylistComponent(
             viewModel.onIntent(
                 PlaylistScreenIntent.OpenCreatePlaylistSheet
             )
-        }, onPlaylistClick = openPlaylistDetailScreen)
+        }, onPlaylistClick = openPlaylistDetailScreen, onMenuClick = {
+            val intent = PlaylistScreenIntent.OpenPlaylistActionsSheet(it)
+            viewModel.onIntent(intent)
+        })
+
+        val meta = remember(uiState.actionPlaylistMeta) {
+            uiState.actionPlaylistMeta
+        }
+        if (meta != null) {
+            PlaylistActionBottomSheet(
+                meta = meta,
+                onPlay = {
+
+                },
+                onRename = {
+                },
+                onChangeCover = {
+
+                },
+                onDelete = {
+
+                }
+            )
+        }
 
     }
 
@@ -224,7 +252,8 @@ fun FavouritesPlaylistRow(songsCount: Int, modifier: Modifier = Modifier) {
 fun ColumnScope.PlaylistList(
     playlists: List<PlaylistMeta>,
     onPlaylistClick: (Long) -> Unit = {},
-    onCreatePlaylist: () -> Unit = {}
+    onCreatePlaylist: () -> Unit = {},
+    onMenuClick: (PlaylistMeta) -> Unit = {}
 ) {
     Text(
         text = stringResource(R.string.playlist_count, playlists.size),
@@ -252,7 +281,6 @@ fun ColumnScope.PlaylistList(
                 name = playlist.playlist.name,
                 songsCount = playlist.songsCount,
                 icon = {
-
                     PlaylistImage(
                         meta = playlist,
                         modifier = Modifier
@@ -269,7 +297,10 @@ fun ColumnScope.PlaylistList(
                     .clickable {
                         onPlaylistClick(playlist.playlist.id)
                     }
-                    .padding(horizontal = horizontalPadding / 2, vertical = 6.dp)
+                    .padding(horizontal = horizontalPadding / 2, vertical = 6.dp),
+                onMenuClick = {
+                    onMenuClick(playlist)
+                }
             )
 
             if (index != playlists.lastIndex) {
@@ -323,7 +354,8 @@ fun PlaylistCard(
     name: String,
     songsCount: Int,
     icon: @Composable (() -> Unit),
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onMenuClick: () -> Unit = {}
 ) {
     Row(
         modifier = modifier
@@ -355,7 +387,7 @@ fun PlaylistCard(
         }
 
         IconButton(
-            onClick = {},
+            onClick = onMenuClick,
             colors = IconButtonDefaults.iconButtonColors(
                 containerColor = Color.Unspecified
             )

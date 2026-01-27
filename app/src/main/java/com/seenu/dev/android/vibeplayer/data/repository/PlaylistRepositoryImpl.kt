@@ -45,4 +45,16 @@ class PlaylistRepositoryImpl constructor(
         return dao.getPlaylistMetaById(playlistId)?.toDomain()
     }
 
+    override suspend fun deletePlaylist(playlistId: Long) {
+        return dao.deletePlaylistById(playlistId)
+    }
+
+    override suspend fun updatePlaylistName(playlistId: Long, newName: String) {
+        return dao.updatePlaylistName(playlistId, newName)
+    }
+
+    override suspend fun updatePlaylistCover(playlistId: Long, coverPath: String) {
+        return dao.updatePlaylistCover(playlistId, coverPath)
+    }
+
 }

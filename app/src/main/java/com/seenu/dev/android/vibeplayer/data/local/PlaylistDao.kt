@@ -110,4 +110,13 @@ interface PlaylistDao {
     """)
     suspend fun getPlaylistMetaById(playlistId: Long): PlaylistMetaEntity?
 
+    @Query("DELETE FROM playlists WHERE playlistId = :playlistId")
+    suspend fun deletePlaylistById(playlistId: Long)
+
+    @Query("UPDATE playlists SET name = :newName WHERE playlistId = :playlistId")
+    suspend fun updatePlaylistName(playlistId: Long, newName: String)
+
+    @Query("UPDATE playlists SET customImagePath = :coverImagePath WHERE playlistId = :playlistId")
+    suspend fun updatePlaylistCover(playlistId: Long, coverImagePath: String)
+
 }
