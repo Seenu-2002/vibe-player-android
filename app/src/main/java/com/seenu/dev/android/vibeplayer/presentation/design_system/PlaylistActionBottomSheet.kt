@@ -29,6 +29,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.google.common.math.LinearTransformation.vertical
 import com.seenu.dev.android.vibeplayer.R
 import com.seenu.dev.android.vibeplayer.domain.model.Playlist
 import com.seenu.dev.android.vibeplayer.domain.model.PlaylistMeta
@@ -50,6 +51,7 @@ fun PlaylistActionBottomSheet(
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
         containerColor = MaterialTheme.colorScheme.background,
+        dragHandle = {},
         modifier = modifier,
     ) {
         PlaylistActionBottomSheetContent(
@@ -91,11 +93,13 @@ fun PlaylistActionBottomSheetContent(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(16.dp)
+            .padding(horizontal = 8.dp, vertical = 16.dp)
     ) {
 
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -128,11 +132,16 @@ fun PlaylistActionBottomSheetContent(
                 )
             }
         }
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(
+            modifier = Modifier
+                .height(12.dp)
+        )
         HorizontalDivider(
             thickness = 1.dp,
             color = MaterialTheme.colorScheme.outline,
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 8.dp)
         )
         ActionItemRow(
             icon = R.drawable.ic_play_outline,
@@ -167,10 +176,12 @@ private fun ActionItemRow(
 ) {
     Row(
         modifier = modifier
-            .padding(vertical = 8.dp)
+            .fillMaxWidth()
             .clip(shape = MaterialTheme.shapes.medium)
-            .clickable(onClick = onClick),
-        verticalAlignment = Alignment.CenterVertically
+            .clickable(onClick = onClick)
+            .padding(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Box(
             modifier = Modifier
@@ -183,7 +194,8 @@ private fun ActionItemRow(
             Icon(
                 painter = painterResource(id = icon),
                 contentDescription = text,
-                tint = MaterialTheme.colorScheme.onPrimary
+                tint = MaterialTheme.colorScheme.onPrimary,
+                modifier = Modifier.size(16.dp)
             )
         }
 

@@ -2,16 +2,21 @@ package com.seenu.dev.android.vibeplayer.data.repository
 
 import com.seenu.dev.android.vibeplayer.data.local.PlaylistDao
 import com.seenu.dev.android.vibeplayer.data.mapper.toDomain
+import com.seenu.dev.android.vibeplayer.di.IoDispatcher
 import com.seenu.dev.android.vibeplayer.domain.model.PlaylistMeta
 import com.seenu.dev.android.vibeplayer.domain.model.Track
 import com.seenu.dev.android.vibeplayer.domain.repository.playlist.PlaylistRepository
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
 import org.koin.core.annotation.Single
 
 @Single(binds = [PlaylistRepository::class])
 class PlaylistRepositoryImpl constructor(
-    private val dao: PlaylistDao
+    private val dao: PlaylistDao,
+    @IoDispatcher
+    private val ioDispatcher: CoroutineDispatcher,
 ) : PlaylistRepository {
 
     override fun getPlaylistMetaFlow(): Flow<List<PlaylistMeta>> {
@@ -37,8 +42,15 @@ class PlaylistRepositoryImpl constructor(
     }
 
     override fun getTracksForPlaylistFlow(playlistId: Long): Flow<List<Track>> {
-        return dao.getTracksForPlaylist(playlistId)
+        return dao.getTracksForPlaylistFlow(playlistId)
             .map { list -> list.map { it.toDomain() } }
+    }
+
+    override suspend fun getTracksForPlaylist(playlistId: Long): List<Track> {
+        return withContext(ioDispatcher) {
+            dao.getTracksForPlaylist(playlistId)
+                .map { it.toDomain() }
+        }
     }
 
     override suspend fun getPlaylistMetaById(playlistId: Long): PlaylistMeta? {

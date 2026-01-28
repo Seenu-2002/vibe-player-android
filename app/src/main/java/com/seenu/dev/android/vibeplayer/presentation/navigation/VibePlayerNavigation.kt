@@ -58,7 +58,7 @@ fun VibePlayerNavigation(startRoute: Route) {
                                 backstack.add(Route.ScanMusic)
                             }, onSearch = {
                                 backstack.add(Route.TrackSearch)
-                            }, onMiniPlayerClick = {
+                            }, openNowPlayingScreen = {
                                 val route = Route.MusicPlayer(
                                     trackId = -1L,
                                     trackUri = "",

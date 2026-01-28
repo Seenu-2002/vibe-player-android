@@ -53,6 +53,7 @@ import com.seenu.dev.android.vibeplayer.presentation.design_system.FavouritePlay
 import com.seenu.dev.android.vibeplayer.presentation.design_system.MusicDefaultImageThumbnail
 import com.seenu.dev.android.vibeplayer.presentation.design_system.PlaylistActionBottomSheet
 import com.seenu.dev.android.vibeplayer.presentation.design_system.PlaylistImage
+import com.seenu.dev.android.vibeplayer.presentation.design_system.RenamePlaylistBottomSheet
 import com.seenu.dev.android.vibeplayer.presentation.design_system.dimension.LocalDimensions
 import com.seenu.dev.android.vibeplayer.presentation.shared_vm.PlaylistSharedSideEffect
 import com.seenu.dev.android.vibeplayer.presentation.shared_vm.PlaylistSharedViewModel
@@ -77,6 +78,7 @@ fun PlaylistComponent(
     openAddSongsToPlaylistScreen: (id: Long, name: String) -> Unit,
     showSnackBar: (String) -> Unit = {},
     openPlaylistDetailScreen: (Long) -> Unit = {},
+    openNowPlayingScreen: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val viewModel: PlaylistViewModel = koinViewModel()
@@ -101,6 +103,10 @@ fun PlaylistComponent(
 
             is PlaylistScreenSideEffect.OpenImagePickerForCoverImage -> {
                 TODO()
+            }
+
+            is PlaylistScreenSideEffect.OpenMusicPlayerScreen -> {
+                openNowPlayingScreen()
             }
         }
     }
@@ -182,24 +188,68 @@ fun PlaylistComponent(
             viewModel.onIntent(intent)
         })
 
-        val meta = remember(uiState.actionPlaylistMeta) {
-            uiState.actionPlaylistMeta
-        }
-        if (meta != null) {
-            PlaylistActionBottomSheet(
-                meta = meta,
-                onPlay = {
+        when (val sheetState = uiState.sheetState) {
+            is SheetState.ActionSheet -> {
+                PlaylistActionBottomSheet(
+                    meta = sheetState.meta,
+                    onPlay = {
+                        viewModel.onIntent(
+                            PlaylistScreenIntent.PlayPlaylist(sheetState.meta)
+                        )
+                    },
+                    onRename = {
+                        viewModel.onIntent(
+                            PlaylistScreenIntent.OpenRenamePlaylistSheet(
+                                sheetState.meta
+                            )
+                        )
+                    },
+                    onChangeCover = {
+                        viewModel.onIntent(
+                            PlaylistScreenIntent.OpenRenamePlaylistSheet(
+                                sheetState.meta
+                            )
+                        )
+                    },
+                    onDelete = {
+                        TODO("Confirmation bottom sheet")
+                        viewModel.onIntent(
+                            PlaylistScreenIntent.DeletePlaylist(sheetState.meta)
+                        )
+                    },
+                    onDismissRequest = {
+                        viewModel.onIntent(
+                            PlaylistScreenIntent.OnActionsSheetClosed
+                        )
+                    }
+                )
+            }
 
-                },
-                onRename = {
-                },
-                onChangeCover = {
+            is SheetState.RenameSheet -> {
+                RenamePlaylistBottomSheet(
+                    playlistName = sheetState.newName,
+                    onNameChange = {
+                        viewModel.onIntent(
+                            PlaylistScreenIntent.UpdatePlaylistName(it)
+                        )
+                    },
+                    onDismissRequest = {
+                        viewModel.onIntent(
+                            PlaylistScreenIntent.CloseRenamePlaylistSheet
+                        )
+                    },
+                    onRename = {
+                        viewModel.onIntent(
+                            PlaylistScreenIntent.RenamePlaylist(
+                                sheetState.meta,
+                                sheetState.newName,
+                            )
+                        )
+                    }
+                )
+            }
 
-                },
-                onDelete = {
-
-                }
-            )
+            else -> {}
         }
 
     }

@@ -7,6 +7,7 @@ import com.seenu.dev.android.vibeplayer.domain.model.PlaylistMeta
 import com.seenu.dev.android.vibeplayer.domain.usecase.playlist.ChangePlaylistCoverImageUseCase
 import com.seenu.dev.android.vibeplayer.domain.usecase.playlist.CreatePlaylistUseCase
 import com.seenu.dev.android.vibeplayer.domain.usecase.playlist.DeletePlaylistUseCase
+import com.seenu.dev.android.vibeplayer.domain.usecase.playlist.PlayPlaylistUseCase
 import com.seenu.dev.android.vibeplayer.domain.usecase.playlist.RenamePlaylistUseCase
 import com.seenu.dev.android.vibeplayer.domain.usecase.track.GetFavoriteTracksPlaylistUseCase
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -27,7 +28,8 @@ class PlaylistViewModel constructor(
     private val getFavouriteTracksPlaylistUseCase: GetFavoriteTracksPlaylistUseCase,
     private val renamePlaylistUseCase: RenamePlaylistUseCase,
     private val changePlaylistCoverImageUseCase: ChangePlaylistCoverImageUseCase,
-    private val deletePlaylistUseCase: DeletePlaylistUseCase
+    private val deletePlaylistUseCase: DeletePlaylistUseCase,
+    private val playPlaylistUseCase: PlayPlaylistUseCase
 ) : ViewModel() {
 
     private val _uiState: MutableStateFlow<PlaylistScreenUiState> = MutableStateFlow(
@@ -101,26 +103,33 @@ class PlaylistViewModel constructor(
 
                 is PlaylistScreenIntent.UpdatePlaylistName -> {
                     _uiState.value = _uiState.value.copy(
-                        playlistName = intent.name
+                        sheetState = when (val currentSheet = _uiState.value.sheetState) {
+                            is SheetState.RenameSheet -> {
+                                currentSheet.copy(
+                                    newName = intent.name
+                                )
+                            }
+
+                            else -> currentSheet
+                        }
                     )
                 }
 
                 is PlaylistScreenIntent.OpenPlaylistActionsSheet -> {
                     _uiState.value = _uiState.value.copy(
-                        actionPlaylistMeta = intent.meta
+                        sheetState = SheetState.ActionSheet(intent.meta)
                     )
                 }
 
                 PlaylistScreenIntent.OnActionsSheetClosed -> {
                     _uiState.value = _uiState.value.copy(
-                        actionPlaylistMeta = null
+                        sheetState = null
                     )
                 }
 
                 is PlaylistScreenIntent.OpenRenamePlaylistSheet -> {
                     _uiState.value = _uiState.value.copy(
-                        renamePlaylistMeta = intent.meta,
-                        actionPlaylistMeta = null
+                        sheetState = SheetState.RenameSheet(intent.meta)
                     )
                 }
 
@@ -130,27 +139,26 @@ class PlaylistViewModel constructor(
                         intent.newName
                     )
                     _uiState.value = _uiState.value.copy(
-                        renamePlaylistMeta = null
+                        sheetState = null
                     )
                 }
 
                 PlaylistScreenIntent.CloseRenamePlaylistSheet -> {
                     _uiState.value = _uiState.value.copy(
-                        renamePlaylistMeta = null
+                        sheetState = null
                     )
                 }
 
                 is PlaylistScreenIntent.DeletePlaylist -> {
-                    deletePlaylistUseCase(intent.id)
+                    deletePlaylistUseCase(intent.meta.playlist.id)
                     _uiState.value = _uiState.value.copy(
-                        actionPlaylistMeta = null
+                        sheetState = null
                     )
                 }
 
                 is PlaylistScreenIntent.ChangePlaylistCoverImage -> {
                     _uiState.value = _uiState.value.copy(
-                        changeCoverImagePlaylistMeta = intent.meta,
-                        actionPlaylistMeta = null
+                        sheetState = SheetState.ChangeCoverImageSheet(intent.meta)
                     )
                     _sideEffect.emit(
                         PlaylistScreenSideEffect.OpenImagePickerForCoverImage
@@ -163,8 +171,7 @@ class PlaylistViewModel constructor(
                         coverPath = intent.coverImagePath,
                     )
                     _uiState.value = _uiState.value.copy(
-                        changeCoverImagePlaylistMeta = intent.meta,
-                        actionPlaylistMeta = null
+                        sheetState = SheetState.ChangeCoverImageSheet(intent.meta)
                     )
                     _sideEffect.emit(
                         PlaylistScreenSideEffect.OpenImagePickerForCoverImage
@@ -174,7 +181,17 @@ class PlaylistViewModel constructor(
 
                 is PlaylistScreenIntent.CloseChangeCoverImageSheet -> {
                     _uiState.value = _uiState.value.copy(
-                        changeCoverImagePlaylistMeta = null
+                        sheetState = null
+                    )
+                }
+
+                is PlaylistScreenIntent.PlayPlaylist -> {
+                    playPlaylistUseCase(intent.meta.playlist.id)
+                    _uiState.value = _uiState.value.copy(
+                        sheetState = null
+                    )
+                    _sideEffect.emit(
+                        PlaylistScreenSideEffect.OpenMusicPlayerScreen
                     )
                 }
             }
@@ -183,15 +200,21 @@ class PlaylistViewModel constructor(
 
 }
 
+
+// FIXME: Action handling change
 data class PlaylistScreenUiState constructor(
     val favouritePlaylist: PlaylistMeta? = null,
     val playlists: List<PlaylistMeta> = emptyList(),
     val openCreatePlaylistSheet: Boolean = false,
     val playlistName: String = "",
-    val actionPlaylistMeta: PlaylistMeta? = null,
-    val renamePlaylistMeta: PlaylistMeta? = null,
-    val changeCoverImagePlaylistMeta: PlaylistMeta? = null
+    val sheetState: SheetState? = null
 )
+
+sealed interface SheetState {
+    data class ActionSheet constructor(val meta: PlaylistMeta) : SheetState
+    data class RenameSheet constructor(val meta: PlaylistMeta, val newName: String = meta.playlist.name) : SheetState
+    data class ChangeCoverImageSheet constructor(val meta: PlaylistMeta) : SheetState
+}
 
 sealed interface PlaylistScreenIntent {
     data class CreatePlaylist(val name: String) : PlaylistScreenIntent
@@ -200,13 +223,15 @@ sealed interface PlaylistScreenIntent {
     data class UpdatePlaylistName(val name: String) : PlaylistScreenIntent
     data class OpenPlaylistActionsSheet(val meta: PlaylistMeta) : PlaylistScreenIntent
     data object OnActionsSheetClosed : PlaylistScreenIntent
-    data class DeletePlaylist(val id: Long) : PlaylistScreenIntent
+    data class DeletePlaylist(val meta: PlaylistMeta) : PlaylistScreenIntent
     data class OpenRenamePlaylistSheet(val meta: PlaylistMeta) : PlaylistScreenIntent
     data object CloseRenamePlaylistSheet : PlaylistScreenIntent
     data class RenamePlaylist(val meta: PlaylistMeta, val newName: String) : PlaylistScreenIntent
     data class ChangePlaylistCoverImage(val meta: PlaylistMeta) : PlaylistScreenIntent
     data class UpdateCoverImagePlaylist(val meta: PlaylistMeta, val coverImagePath: String) : PlaylistScreenIntent
     data object CloseChangeCoverImageSheet : PlaylistScreenIntent
+
+    data class PlayPlaylist(val meta: PlaylistMeta) : PlaylistScreenIntent
 }
 
 sealed interface PlaylistScreenSideEffect {
@@ -215,4 +240,6 @@ sealed interface PlaylistScreenSideEffect {
         PlaylistScreenSideEffect
 
     data object OpenImagePickerForCoverImage : PlaylistScreenSideEffect
+
+    data object OpenMusicPlayerScreen : PlaylistScreenSideEffect
 }

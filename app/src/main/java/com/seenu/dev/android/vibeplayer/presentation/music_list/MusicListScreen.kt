@@ -2,9 +2,7 @@ package com.seenu.dev.android.vibeplayer.presentation.music_list
 
 import android.annotation.SuppressLint
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.SharedTransitionScope
-import androidx.compose.animation.core.AnimationScope
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -31,7 +29,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -82,7 +79,7 @@ fun SharedTransitionScope.MusicListScreen(
     onPlay: (TrackUiModel) -> Unit,
     onScanMusic: () -> Unit,
     onSearch: () -> Unit,
-    onMiniPlayerClick: () -> Unit,
+    openNowPlayingScreen: () -> Unit,
     openPlaylistDetailScreen: (Long) -> Unit
 ) {
 
@@ -125,7 +122,7 @@ fun SharedTransitionScope.MusicListScreen(
     MiniMusicPlayerScaffold(
         modifier = Modifier.fillMaxSize(),
         viewModel = playerViewModel,
-        onMiniPlayerClick = onMiniPlayerClick,
+        onMiniPlayerClick = openNowPlayingScreen,
         topBar = {
             TopAppBar(
                 title = {
@@ -287,7 +284,8 @@ fun SharedTransitionScope.MusicListScreen(
                                             )
                                         }
                                     },
-                                    openPlaylistDetailScreen = openPlaylistDetailScreen
+                                    openPlaylistDetailScreen = openPlaylistDetailScreen,
+                                    openNowPlayingScreen = openNowPlayingScreen
                                 )
                             }
                         }

@@ -16,7 +16,15 @@ interface PlaylistDao {
         WHERE pc.playlistId = :playlistId
         ORDER BY pc.trackId
     """)
-    fun getTracksForPlaylist(playlistId: Long): Flow<List<MusicTrackEntity>>
+    fun getTracksForPlaylistFlow(playlistId: Long): Flow<List<MusicTrackEntity>>
+
+    @Query("""
+        SELECT t.* FROM music_track_table t
+        INNER JOIN playlist_track_cross_ref pc on t.trackId = pc.trackId
+        WHERE pc.playlistId = :playlistId
+        ORDER BY pc.trackId
+    """)
+    fun getTracksForPlaylist(playlistId: Long): List<MusicTrackEntity>
 
     @Query("INSERT INTO playlists (name) VALUES (:playlistName)")
     suspend fun createPlaylist(playlistName: String): Long

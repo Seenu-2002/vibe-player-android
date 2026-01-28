@@ -15,6 +15,7 @@ interface PlaylistRepository {
     suspend fun addSongsToPlaylist(playlistId: Long, songIds: Set<Long>)
 
     fun getTracksForPlaylistFlow(playlistId: Long): Flow<List<Track>>
+    suspend fun getTracksForPlaylist(playlistId: Long): List<Track>
 
     suspend fun getPlaylistMetaById(playlistId: Long): PlaylistMeta?
 
