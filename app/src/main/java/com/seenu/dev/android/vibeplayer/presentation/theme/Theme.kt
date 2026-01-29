@@ -26,6 +26,9 @@ val ColorScheme.buttonPrimary: Color
 val ColorScheme.buttonPrimary30: Color
     get() = ButtonPrimary30
 
+val ColorScheme.buttonDestructive: Color
+    get() = ButtonDestructive
+
 val ColorScheme.buttonHover: Color
     get() = ButtonHover
 

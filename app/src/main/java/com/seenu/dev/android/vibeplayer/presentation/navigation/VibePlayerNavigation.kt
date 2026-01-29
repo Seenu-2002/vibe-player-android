@@ -9,7 +9,7 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import com.seenu.dev.android.vibeplayer.presentation.music_list.MusicListScreen
-import com.seenu.dev.android.vibeplayer.presentation.music_player.MusicPlayerScreen
+import com.seenu.dev.android.vibeplayer.presentation.music_player.NowPlayingScreen
 import com.seenu.dev.android.vibeplayer.presentation.permission.PermissionScreen
 import com.seenu.dev.android.vibeplayer.presentation.playlist.AddSongsToPlaylistScreen
 import com.seenu.dev.android.vibeplayer.presentation.playlist_detail.PlaylistDetailScreen
@@ -47,23 +47,12 @@ fun VibePlayerNavigation(startRoute: Route) {
                                         playlistName = name
                                     )
                                 )
-                            }, onPlay = { track ->
-                                val route = Route.MusicPlayer(
-                                    trackId = track.id,
-                                    trackUri = track.filePath,
-                                    isFromMiniPlayer = false
-                                )
-                                backstack.add(route)
                             }, onScanMusic = {
                                 backstack.add(Route.ScanMusic)
                             }, onSearch = {
                                 backstack.add(Route.TrackSearch)
                             }, openNowPlayingScreen = {
-                                val route = Route.MusicPlayer(
-                                    trackId = -1L,
-                                    trackUri = "",
-                                    isFromMiniPlayer = true
-                                )
+                                val route = Route.NowPlaying
                                 backstack.add(route)
                             }, openPlaylistDetailScreen = { playlistId ->
                                 backstack.add(Route.PlaylistDetail(playlistId = playlistId))
@@ -71,12 +60,9 @@ fun VibePlayerNavigation(startRoute: Route) {
                         }
                     }
 
-                    is Route.MusicPlayer -> {
+                    Route.NowPlaying -> {
                         NavEntry(key) {
-                            MusicPlayerScreen(
-                                trackId = key.trackId,
-                                trackUri = key.trackUri,
-                                isFromMiniPlayer = key.isFromMiniPlayer,
+                            NowPlayingScreen(
                                 onNavigateUp = {
                                     backstack.removeLastOrNull()
                                 }

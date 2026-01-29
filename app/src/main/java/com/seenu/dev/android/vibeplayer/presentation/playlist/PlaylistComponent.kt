@@ -1,13 +1,10 @@
 package com.seenu.dev.android.vibeplayer.presentation.playlist
 
-import android.content.ContentUris
-import android.provider.MediaStore
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -30,11 +27,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -43,18 +38,17 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import coil3.compose.SubcomposeAsyncImage
-import coil3.request.ImageRequest
-import coil3.request.crossfade
 import com.seenu.dev.android.vibeplayer.R
 import com.seenu.dev.android.vibeplayer.domain.model.PlaylistMeta
-import com.seenu.dev.android.vibeplayer.presentation.design_system.CreatePlaylistBottomSheet
+import com.seenu.dev.android.vibeplayer.presentation.design_system.bottom_sheet.CreatePlaylistBottomSheet
 import com.seenu.dev.android.vibeplayer.presentation.design_system.FavouritePlaylistThumbnail
-import com.seenu.dev.android.vibeplayer.presentation.design_system.MusicDefaultImageThumbnail
-import com.seenu.dev.android.vibeplayer.presentation.design_system.PlaylistActionBottomSheet
+import com.seenu.dev.android.vibeplayer.presentation.design_system.bottom_sheet.PlaylistActionBottomSheet
 import com.seenu.dev.android.vibeplayer.presentation.design_system.PlaylistImage
-import com.seenu.dev.android.vibeplayer.presentation.design_system.RenamePlaylistBottomSheet
+import com.seenu.dev.android.vibeplayer.presentation.design_system.bottom_sheet.RenamePlaylistBottomSheet
+import com.seenu.dev.android.vibeplayer.presentation.design_system.bottom_sheet.DeletePlaylistConfirmationBottomSheet
 import com.seenu.dev.android.vibeplayer.presentation.design_system.dimension.LocalDimensions
+import com.seenu.dev.android.vibeplayer.presentation.music_player.MusicPlayerIntent
+import com.seenu.dev.android.vibeplayer.presentation.music_player.MusicPlayerViewModel
 import com.seenu.dev.android.vibeplayer.presentation.shared_vm.PlaylistSharedSideEffect
 import com.seenu.dev.android.vibeplayer.presentation.shared_vm.PlaylistSharedViewModel
 import com.seenu.dev.android.vibeplayer.presentation.theme.VibePlayerTheme
@@ -83,6 +77,7 @@ fun PlaylistComponent(
 ) {
     val viewModel: PlaylistViewModel = koinViewModel()
     val sharedViewModel: PlaylistSharedViewModel = koinActivityViewModel()
+    val musicPlayerViewModel: MusicPlayerViewModel = koinActivityViewModel()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
     val context = LocalContext.current
@@ -107,6 +102,12 @@ fun PlaylistComponent(
 
             is PlaylistScreenSideEffect.OpenMusicPlayerScreen -> {
                 openNowPlayingScreen()
+            }
+
+            is PlaylistScreenSideEffect.PlayPlaylistTrack -> {
+                musicPlayerViewModel.onIntent(
+                    MusicPlayerIntent.Play
+                )
             }
         }
     }
@@ -212,9 +213,8 @@ fun PlaylistComponent(
                         )
                     },
                     onDelete = {
-                        TODO("Confirmation bottom sheet")
                         viewModel.onIntent(
-                            PlaylistScreenIntent.DeletePlaylist(sheetState.meta)
+                            PlaylistScreenIntent.OpenDeleteConfirmationSheet(sheetState.meta)
                         )
                     },
                     onDismissRequest = {
@@ -227,7 +227,7 @@ fun PlaylistComponent(
 
             is SheetState.RenameSheet -> {
                 RenamePlaylistBottomSheet(
-                    playlistName = sheetState.newName,
+                    playlistName = uiState.playlistName,
                     onNameChange = {
                         viewModel.onIntent(
                             PlaylistScreenIntent.UpdatePlaylistName(it)
@@ -242,14 +242,33 @@ fun PlaylistComponent(
                         viewModel.onIntent(
                             PlaylistScreenIntent.RenamePlaylist(
                                 sheetState.meta,
-                                sheetState.newName,
+                                uiState.playlistName
                             )
                         )
                     }
                 )
             }
 
-            else -> {}
+            is SheetState.DeleteSheet -> {
+                DeletePlaylistConfirmationBottomSheet(
+                    onDismissRequest = {
+                        viewModel.onIntent(
+                            PlaylistScreenIntent.CloseDeleteConfirmationSheet
+                        )
+                    },
+                    onDelete = {
+                        viewModel.onIntent(
+                            PlaylistScreenIntent.DeletePlaylist(
+                                sheetState.meta
+                            )
+                        )
+                    },
+                    playlistName = sheetState.meta.playlist.name
+                )
+            }
+
+            is SheetState.ChangeCoverImageSheet -> {}
+            null -> {}
         }
 
     }
@@ -347,7 +366,8 @@ fun ColumnScope.PlaylistList(
                     .clickable {
                         onPlaylistClick(playlist.playlist.id)
                     }
-                    .padding(horizontal = horizontalPadding / 2, vertical = 6.dp),
+                    .padding(horizontal = horizontalPadding / 2, vertical = 6.dp)
+                    .animateItem(),
                 onMenuClick = {
                     onMenuClick(playlist)
                 }

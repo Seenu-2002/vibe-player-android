@@ -1,6 +1,5 @@
-package com.seenu.dev.android.vibeplayer.presentation.design_system
+package com.seenu.dev.android.vibeplayer.presentation.design_system.bottom_sheet
 
-import android.R.attr.name
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -29,10 +28,10 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.google.common.math.LinearTransformation.vertical
 import com.seenu.dev.android.vibeplayer.R
 import com.seenu.dev.android.vibeplayer.domain.model.Playlist
 import com.seenu.dev.android.vibeplayer.domain.model.PlaylistMeta
+import com.seenu.dev.android.vibeplayer.presentation.design_system.PlaylistImage
 import com.seenu.dev.android.vibeplayer.presentation.theme.VibePlayerTheme
 import com.seenu.dev.android.vibeplayer.presentation.theme.bodyLargeMedium
 import com.seenu.dev.android.vibeplayer.presentation.theme.bodyLargeRegular

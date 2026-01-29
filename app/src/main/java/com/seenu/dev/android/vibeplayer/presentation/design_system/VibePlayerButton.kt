@@ -24,6 +24,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import com.seenu.dev.android.vibeplayer.presentation.theme.bodyLargeMedium
+import com.seenu.dev.android.vibeplayer.presentation.theme.buttonDestructive
 import com.seenu.dev.android.vibeplayer.presentation.theme.buttonHover
 import com.seenu.dev.android.vibeplayer.presentation.theme.textDisabled
 
@@ -95,6 +96,31 @@ fun VibePlayerPrimaryButton(
         onClick = onClick,
         colors = ButtonDefaults.buttonColors(
             containerColor = MaterialTheme.colorScheme.primary,
+            disabledContainerColor = MaterialTheme.colorScheme.buttonHover,
+            contentColor = MaterialTheme.colorScheme.onPrimary,
+            disabledContentColor = MaterialTheme.colorScheme.textDisabled
+        )
+    ) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.bodyLargeMedium,
+        )
+    }
+}
+
+@Composable
+fun VibePlayerNegativeButton(
+    text: String,
+    onClick: () -> Unit = {},
+    enabled: Boolean = true,
+    modifier: Modifier = Modifier
+) {
+    TextButton(
+        modifier = modifier,
+        enabled = enabled,
+        onClick = onClick,
+        colors = ButtonDefaults.buttonColors(
+            containerColor = MaterialTheme.colorScheme.buttonDestructive,
             disabledContainerColor = MaterialTheme.colorScheme.buttonHover,
             contentColor = MaterialTheme.colorScheme.onPrimary,
             disabledContentColor = MaterialTheme.colorScheme.textDisabled

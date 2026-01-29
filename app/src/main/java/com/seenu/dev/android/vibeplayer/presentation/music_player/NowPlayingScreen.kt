@@ -57,40 +57,22 @@ import org.koin.compose.viewmodel.koinActivityViewModel
 
 @Preview
 @Composable
-private fun MusicPlayerScreenPreview() {
+private fun NowPlayingScreenPreview() {
     VibePlayerTheme {
         SharedTransitionScope {
-            MusicPlayerScreen(trackId = 121L, trackUri = "", isFromMiniPlayer = false, onNavigateUp = {})
+            NowPlayingScreen(onNavigateUp = {})
         }
     }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SharedTransitionScope.MusicPlayerScreen(
-    trackId: Long,
-    trackUri: String,
-    isFromMiniPlayer: Boolean,
+fun SharedTransitionScope.NowPlayingScreen(
     onNavigateUp: () -> Unit
 ) {
     val viewModel: MusicPlayerViewModel = koinActivityViewModel()
-    val uiState by viewModel.musicPlayerUiState.collectAsStateWithLifecycle()
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val trackState = uiState.trackState as? TrackUiState.Found?
-
-    LaunchedEffect(trackId, trackUri, isFromMiniPlayer) {
-        if (isFromMiniPlayer) {
-            viewModel.onIntent(
-                MusicPlayerIntent.LoadStateFromAudioPlayer
-            )
-        } else {
-            viewModel.onIntent(
-                MusicPlayerIntent.PrepareAndPlay(
-                    trackId = trackId,
-                    trackUri = trackUri
-                )
-            )
-        }
-    }
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
@@ -184,7 +166,7 @@ fun SharedTransitionScope.MusicPlayerScreen(
                     .clip(MaterialTheme.shapes.small)
                     .sharedElement(
                         sharedContentState = rememberSharedContentState(
-                            "track_image(${trackId})"
+                            "track_image()"
                         ),
                         animatedVisibilityScope = LocalNavAnimatedContentScope.current,
                         boundsTransform = { _, _ ->
@@ -205,7 +187,7 @@ fun SharedTransitionScope.MusicPlayerScreen(
                     .fillMaxWidth()
                     .sharedElement(
                         sharedContentState = rememberSharedContentState(
-                            "track_title(${trackId})"
+                            "track_title()"
                         ),
                         animatedVisibilityScope = LocalNavAnimatedContentScope.current,
                         boundsTransform = { _, _ ->
@@ -224,7 +206,7 @@ fun SharedTransitionScope.MusicPlayerScreen(
                     .fillMaxWidth()
                     .sharedElement(
                         sharedContentState = rememberSharedContentState(
-                            "track_artist(${trackId})"
+                            "track_artist()"
                         ),
                         animatedVisibilityScope = LocalNavAnimatedContentScope.current,
                         boundsTransform = { _, _ ->

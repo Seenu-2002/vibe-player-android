@@ -184,8 +184,7 @@ class ExoAudioPlayer constructor(
         Timber
             .d("Loading tracks (count): ${paths.size} starting at index: $startIndex")
         if (paths == loadedTracks) {
-            Timber
-                .d("Tracks are already loaded, skipping load.")
+            Timber.d("Tracks are already loaded, skipping load.")
             return
         }
 

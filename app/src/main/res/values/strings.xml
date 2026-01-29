@@ -35,4 +35,6 @@
     <string name="change_cover">Change Cover</string>
     <string name="delete">Delete</string>
     <string name="rename_playlist">Rename Playlist</string>
+    <string name="delete_playlist">Delete Playlist</string>
+    <string name="delete_playlist_msg">Are you sure you want to delete playlist <b>%1$s</b></string>
 </resources>

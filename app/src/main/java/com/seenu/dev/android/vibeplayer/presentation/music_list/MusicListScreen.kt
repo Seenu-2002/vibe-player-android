@@ -57,6 +57,7 @@ import com.seenu.dev.android.vibeplayer.presentation.design_system.ScanningMusic
 import com.seenu.dev.android.vibeplayer.presentation.design_system.ShuffleAndPlayButtonRow
 import com.seenu.dev.android.vibeplayer.presentation.design_system.dimension.LocalDimensions
 import com.seenu.dev.android.vibeplayer.presentation.model.TrackUiModel
+import com.seenu.dev.android.vibeplayer.presentation.music_player.LoadTracksState
 import com.seenu.dev.android.vibeplayer.presentation.music_player.MusicPlayerIntent
 import com.seenu.dev.android.vibeplayer.presentation.music_player.MusicPlayerViewModel
 import com.seenu.dev.android.vibeplayer.presentation.playlist.PlaylistComponent
@@ -76,7 +77,6 @@ import timber.log.Timber
 @Composable
 fun SharedTransitionScope.MusicListScreen(
     openAddSongsToPlaylistScreen: (Long, String) -> Unit,
-    onPlay: (TrackUiModel) -> Unit,
     onScanMusic: () -> Unit,
     onSearch: () -> Unit,
     openNowPlayingScreen: () -> Unit,
@@ -98,7 +98,6 @@ fun SharedTransitionScope.MusicListScreen(
     val snackBarHostState = remember {
         SnackbarHostState()
     }
-    Timber.d("Shared view model instance: $scanResultViewModel")
 
     val context = LocalContext.current
     LaunchedEffect(Unit) {
@@ -116,6 +115,27 @@ fun SharedTransitionScope.MusicListScreen(
     LaunchedEffect(uiState) {
         if (!uiState.scanConfig.isInitialScanDone) {
             viewModel.onIntent(MusicListIntent.ScanMusicInDisk)
+        }
+    }
+
+    LaunchedEffect(uiState) {
+        if (uiState.tracks.isNotEmpty() && uiState.isTracksLoaded.not()) {
+            playerViewModel.onIntent(
+                MusicPlayerIntent.LoadTracksToPlayer(
+                    uiState.tracks
+                )
+            )
+        }
+    }
+
+    val playerUiState by playerViewModel.uiState.collectAsStateWithLifecycle()
+    LaunchedEffect(playerUiState.loadTrackState) {
+        when (playerUiState.loadTrackState) {
+            LoadTracksState.Loaded -> {
+                viewModel.onIntent(MusicListIntent.OnTracksLoaded)
+            }
+
+            else -> {}
         }
     }
 
@@ -219,12 +239,12 @@ fun SharedTransitionScope.MusicListScreen(
                 }
 
                 else -> {
-                    if (uiState.isLoading) {
+                    if (uiState.isLoading || !uiState.isTracksLoaded) {
                         CircularProgressIndicator(
                             modifier = Modifier.align(Alignment.Center),
                             color = MaterialTheme.colorScheme.accent
                         )
-                    } else if (uiState.musicList.isEmpty()) {
+                    } else if (uiState.tracks.isEmpty()) {
                         NoMusicFoundCard(
                             onScanAgain = {
                                 viewModel.onIntent(
@@ -247,7 +267,7 @@ fun SharedTransitionScope.MusicListScreen(
                             if (uiState.activeTab == PlaylistSongsSwitcherTab.SONGS) {
 
                                 ShuffleAndPlayButtonRow(
-                                    totalSongsCount = uiState.musicList.size,
+                                    totalSongsCount = uiState.tracks.size,
                                     onShuffleAndPlay = {
                                         playerViewModel.onIntent(MusicPlayerIntent.EnableShuffleAndPlay)
                                     },
@@ -259,9 +279,15 @@ fun SharedTransitionScope.MusicListScreen(
                                         .padding(vertical = 8.dp, horizontal = 16.dp)
                                 )
                                 MusicListContent(
-                                    tracks = uiState.musicList,
-                                    onClicked = {
-                                        onPlay(it)
+                                    tracks = uiState.tracksUiModel,
+                                    onClicked = { track ->
+                                        playerViewModel.onIntent(
+                                            MusicPlayerIntent.PlayTrack(
+                                                trackId = track.id,
+                                                trackUri = track.filePath
+                                            )
+                                        )
+                                        openNowPlayingScreen()
                                     },
                                     listState = trackListState,
                                     modifier = Modifier

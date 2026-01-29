@@ -1,6 +1,5 @@
 package com.seenu.dev.android.vibeplayer.presentation.design_system
 
-import androidx.compose.animation.Animatable
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.foundation.background
@@ -8,13 +7,11 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.FabPosition
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
@@ -44,7 +41,7 @@ fun SharedTransitionScope.MiniMusicPlayerScaffold(
     viewModel: MusicPlayerViewModel = koinActivityViewModel(),
     content: @Composable BoxScope.(Boolean) -> Unit,
 ) {
-    val trackUiState by viewModel.musicPlayerUiState.collectAsStateWithLifecycle()
+    val trackUiState by viewModel.uiState.collectAsStateWithLifecycle()
 
     val trackState = trackUiState.trackState as? TrackUiState.Found?
 
@@ -55,7 +52,6 @@ fun SharedTransitionScope.MiniMusicPlayerScaffold(
     LaunchedEffect(trackUiState, trackState) {
         showMiniPlayer =
             trackUiState.isTrackLoaded && trackState != null && trackState.track != null
-        Timber.d("MiniMusicPlayerScaffold: showMiniPlayer=$showMiniPlayer -> ${trackUiState.isTrackLoaded} :: ${trackState != null} :: ${trackState?.track != null}")
     }
 
 

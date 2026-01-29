@@ -130,7 +130,7 @@ fun SharedTransitionScope.TrackSearchScreen(onNavigateUp: () -> Unit) {
                     tracks = tracks,
                     onClicked = { track ->
                         musicPlayerViewModel.onIntent(
-                            MusicPlayerIntent.PrepareAndPlay(
+                            MusicPlayerIntent.PlayTrack(
                                 trackId = track.id,
                                 trackUri = track.filePath
                             )

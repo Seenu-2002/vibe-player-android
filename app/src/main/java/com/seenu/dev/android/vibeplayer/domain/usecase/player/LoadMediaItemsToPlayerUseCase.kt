@@ -11,7 +11,7 @@ class LoadMediaItemsToPlayerUseCase constructor(
 ) {
 
     operator fun invoke(tracks: List<Track>) {
-        Timber.Forest.d("Loading ${tracks.size} tracks into audio player")
+        Timber.d("Loading ${tracks.size} tracks into audio player")
         audioPlayer.loadTracks(
             tracks.map { it.filePath }
         )
