@@ -20,6 +20,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -89,6 +90,9 @@ fun PlaylistActionBottomSheetContent(
     onDelete: () -> Unit = {},
     onChangeCover: () -> Unit = {},
 ) {
+    val isFavouritePlaylist = remember(meta) {
+        meta.playlist.id == PlaylistMeta.FAVOURITE_PLAYLIST_ID
+    }
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -147,6 +151,11 @@ fun PlaylistActionBottomSheetContent(
             text = stringResource(R.string.play),
             onClick = onPlay,
         )
+
+        if (isFavouritePlaylist) {
+            return
+        }
+
         ActionItemRow(
             icon = R.drawable.ic_edit,
             text = stringResource(R.string.rename),

@@ -1,5 +1,8 @@
 package com.seenu.dev.android.vibeplayer.presentation.playlist
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -58,6 +61,7 @@ import com.seenu.dev.android.vibeplayer.presentation.theme.buttonHover
 import com.seenu.dev.android.vibeplayer.presentation.utils.ObserveAsEvents
 import org.koin.androidx.compose.koinViewModel
 import org.koin.compose.viewmodel.koinActivityViewModel
+import timber.log.Timber
 
 @Preview
 @Composable
@@ -81,6 +85,31 @@ fun PlaylistComponent(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
     val context = LocalContext.current
+    val pickMedia =
+        rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+            if (uri != null) {
+                val sheetState = uiState.sheetState as? SheetState.ChangeCoverImageSheet
+                if (sheetState == null) {
+                    Timber.e("Playlist meta is null while changing cover image")
+                    viewModel.onIntent(
+                        PlaylistScreenIntent.CloseChangeCoverImageSheet
+                    )
+
+                } else {
+                    viewModel.onIntent(
+                        PlaylistScreenIntent.UpdateCoverImagePlaylist(
+                            sheetState.meta,
+                            uri,
+                        )
+                    )
+                }
+            } else {
+                Timber.d("No media selected")
+                viewModel.onIntent(
+                    PlaylistScreenIntent.CloseChangeCoverImageSheet
+                )
+            }
+        }
     ObserveAsEvents(viewModel.sideEffect) { sideEffect ->
         when (sideEffect) {
             is PlaylistScreenSideEffect.OnPlaylistCreated -> {
@@ -97,7 +126,7 @@ fun PlaylistComponent(
             }
 
             is PlaylistScreenSideEffect.OpenImagePickerForCoverImage -> {
-                TODO()
+                pickMedia.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
             }
 
             is PlaylistScreenSideEffect.OpenMusicPlayerScreen -> {
@@ -168,6 +197,13 @@ fun PlaylistComponent(
         val horizontalPadding = LocalDimensions.current.musicListScreenDimensions.horizontalPadding
         FavouritesPlaylistRow(
             songsCount = uiState.favouritePlaylist?.songsCount ?: 0,
+            onMenuClick = {
+                val meta = uiState.favouritePlaylist
+                if (meta != null) {
+                    val intent = PlaylistScreenIntent.OpenPlaylistActionsSheet(meta)
+                    viewModel.onIntent(intent)
+                }
+            },
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = horizontalPadding / 2, vertical = 6.dp)
@@ -177,8 +213,9 @@ fun PlaylistComponent(
                 .clickable {
 
                 }
-                .padding(horizontal = horizontalPadding / 2, vertical = 6.dp)
-        )
+                .padding(horizontal = horizontalPadding / 2, vertical = 6.dp),
+
+            )
 
         PlaylistList(playlists = uiState.playlists, onCreatePlaylist = {
             viewModel.onIntent(
@@ -207,7 +244,7 @@ fun PlaylistComponent(
                     },
                     onChangeCover = {
                         viewModel.onIntent(
-                            PlaylistScreenIntent.OpenRenamePlaylistSheet(
+                            PlaylistScreenIntent.ChangePlaylistCoverImage(
                                 sheetState.meta
                             )
                         )
@@ -301,18 +338,19 @@ fun PlaylistComponent(
 @Composable
 private fun FavouritesPlaylistRowPreview() {
     VibePlayerTheme {
-        FavouritesPlaylistRow(10, modifier = Modifier.fillMaxWidth())
+        FavouritesPlaylistRow(10, {}, modifier = Modifier.fillMaxWidth())
     }
 }
 
 @Composable
-fun FavouritesPlaylistRow(songsCount: Int, modifier: Modifier = Modifier) {
+fun FavouritesPlaylistRow(songsCount: Int, onMenuClick: () -> Unit, modifier: Modifier = Modifier) {
     PlaylistCard(
         name = stringResource(R.string.favourites),
         songsCount = songsCount,
         icon = {
             FavouritePlaylistThumbnail()
         },
+        onMenuClick = onMenuClick,
         modifier = modifier,
     )
 }

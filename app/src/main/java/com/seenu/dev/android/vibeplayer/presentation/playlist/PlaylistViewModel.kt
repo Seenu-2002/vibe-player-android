@@ -1,5 +1,7 @@
 package com.seenu.dev.android.vibeplayer.presentation.playlist
 
+import android.content.Context
+import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.seenu.dev.android.vibeplayer.domain.exceptions.PlaylistAlreadyExistException
@@ -10,6 +12,7 @@ import com.seenu.dev.android.vibeplayer.domain.usecase.playlist.DeletePlaylistUs
 import com.seenu.dev.android.vibeplayer.domain.usecase.playlist.LoadPlaylistTracks
 import com.seenu.dev.android.vibeplayer.domain.usecase.playlist.RenamePlaylistUseCase
 import com.seenu.dev.android.vibeplayer.domain.usecase.track.GetFavoriteTracksPlaylistUseCase
+import com.seenu.dev.android.vibeplayer.util.FileUtils
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -23,6 +26,7 @@ import org.koin.android.annotation.KoinViewModel
 
 @KoinViewModel
 class PlaylistViewModel constructor(
+    private val context: Context,
     private val createPlaylistUseCase: CreatePlaylistUseCase,
     private val getPlaylistsUseCase: GetPlaylistsMetaUseCase,
     private val getFavouriteTracksPlaylistUseCase: GetFavoriteTracksPlaylistUseCase,
@@ -170,18 +174,19 @@ class PlaylistViewModel constructor(
                 }
 
                 is PlaylistScreenIntent.UpdateCoverImagePlaylist -> {
+                    val file = FileUtils.copyUriToCache(
+                        context = context,
+                        uri = intent.uri,
+                        fileName = "playlist_${intent.meta.playlist.id}_cover.png"
+                    )
                     changePlaylistCoverImageUseCase(
                         playlistId = intent.meta.playlist.id,
-                        coverPath = intent.coverImagePath,
+                        coverPath = file.absolutePath,
                     )
                     _uiState.value = _uiState.value.copy(
-                        sheetState = SheetState.ChangeCoverImageSheet(intent.meta)
-                    )
-                    _sideEffect.emit(
-                        PlaylistScreenSideEffect.OpenImagePickerForCoverImage
+                        sheetState = null
                     )
                 }
-
 
                 is PlaylistScreenIntent.CloseChangeCoverImageSheet -> {
                     _uiState.value = _uiState.value.copy(
@@ -236,7 +241,7 @@ sealed interface PlaylistScreenIntent {
     data object CloseRenamePlaylistSheet : PlaylistScreenIntent
     data class RenamePlaylist(val meta: PlaylistMeta, val newName: String) : PlaylistScreenIntent
     data class ChangePlaylistCoverImage(val meta: PlaylistMeta) : PlaylistScreenIntent
-    data class UpdateCoverImagePlaylist(val meta: PlaylistMeta, val coverImagePath: String) : PlaylistScreenIntent
+    data class UpdateCoverImagePlaylist(val meta: PlaylistMeta, val uri: Uri) : PlaylistScreenIntent
     data object CloseChangeCoverImageSheet : PlaylistScreenIntent
 
     data class PlayPlaylist(val meta: PlaylistMeta) : PlaylistScreenIntent

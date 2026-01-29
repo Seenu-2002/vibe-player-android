@@ -16,6 +16,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
@@ -29,29 +30,49 @@ import com.seenu.dev.android.vibeplayer.domain.model.PlaylistMeta
 fun PlaylistImage(meta: PlaylistMeta, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val track = meta.firstTrack
-    val albumArtUri = remember(track) {
-        if (track == null) {
-            return@remember null
+
+    val model = when {
+        meta.playlist.customImagePath != null -> {
+            ImageRequest.Builder(context)
+                .data(meta.playlist.customImagePath)
+                .crossfade(true)
+                .build()
         }
 
-        if (track.albumId > 0) {
-            ContentUris.withAppendedId(
-                MediaStore.Audio.Albums.EXTERNAL_CONTENT_URI,
-                track.albumId
-            )
-        } else null
+        else -> {
+            val albumArtUri = remember(track) {
+                if (track == null) {
+                    return@remember null
+                }
+
+                if (track.albumId > 0) {
+                    ContentUris.withAppendedId(
+                        MediaStore.Audio.Albums.EXTERNAL_CONTENT_URI,
+                        track.albumId
+                    )
+                } else null
+            }
+
+            if (albumArtUri != null) {
+                ImageRequest.Builder(context)
+                    .data(albumArtUri)
+                    .crossfade(true)
+                    .build()
+            } else {
+                null
+            }
+        }
     }
 
-    if (albumArtUri != null) {
+
+    if (model != null) {
         SubcomposeAsyncImage(
-            model = ImageRequest.Builder(context)
-                .data(albumArtUri)
-                .crossfade(true)
-                .build(),
+            model = model,
             error = {
                 PlaylistDefaultThumbnail()
             },
-            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            contentDescription = "${meta.playlist.name} playlist image",
             modifier = modifier
         )
     } else {
@@ -84,9 +105,12 @@ fun FavouritePlaylistThumbnail(modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun PlaylistDefaultThumbnailContainer(icon: @Composable BoxScope.() -> Unit, modifier: Modifier = Modifier) {
+private fun PlaylistDefaultThumbnailContainer(
+    icon: @Composable BoxScope.() -> Unit,
+    modifier: Modifier = Modifier
+) {
     Box(
-        modifier = Modifier
+        modifier = modifier
             .size(64.dp)
             .background(
                 brush = Brush.verticalGradient(
