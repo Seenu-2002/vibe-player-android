@@ -138,6 +138,10 @@ fun PlaylistComponent(
                     MusicPlayerIntent.Play
                 )
             }
+
+            PlaylistScreenSideEffect.OnPlaylistDeleted -> {
+                showSnackBar(context.getString(R.string.playlist_deleted_msg))
+            }
         }
     }
 
@@ -195,8 +199,9 @@ fun PlaylistComponent(
         }
 
         val horizontalPadding = LocalDimensions.current.musicListScreenDimensions.horizontalPadding
+        val favoriteSongCount = uiState.favouritePlaylist?.songsCount ?: 0
         FavouritesPlaylistRow(
-            songsCount = uiState.favouritePlaylist?.songsCount ?: 0,
+            songsCount = favoriteSongCount,
             onMenuClick = {
                 val meta = uiState.favouritePlaylist
                 if (meta != null) {
@@ -210,8 +215,12 @@ fun PlaylistComponent(
                 .clip(
                     MaterialTheme.shapes.medium
                 )
-                .clickable {
-
+                .clickable(enabled = favoriteSongCount > 0) {
+                    val meta = uiState.favouritePlaylist
+                    if (meta != null) {
+                        val intent = PlaylistScreenIntent.OpenPlaylistActionsSheet(meta)
+                        viewModel.onIntent(intent)
+                    }
                 }
                 .padding(horizontal = horizontalPadding / 2, vertical = 6.dp),
 
@@ -348,7 +357,11 @@ fun FavouritesPlaylistRow(songsCount: Int, onMenuClick: () -> Unit, modifier: Mo
         name = stringResource(R.string.favourites),
         songsCount = songsCount,
         icon = {
-            FavouritePlaylistThumbnail()
+            FavouritePlaylistThumbnail(
+                modifier = Modifier
+                    .size(64.dp)
+                    .clip(CircleShape)
+            )
         },
         onMenuClick = onMenuClick,
         modifier = modifier,

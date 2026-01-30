@@ -1,6 +1,5 @@
 package com.seenu.dev.android.vibeplayer.presentation.playlist_detail
 
-import android.R.attr.text
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -13,10 +12,8 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.sizeIn
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.CircularProgressIndicator
@@ -43,13 +40,15 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.seenu.dev.android.vibeplayer.R
 import com.seenu.dev.android.vibeplayer.domain.model.PlaylistMeta
 import com.seenu.dev.android.vibeplayer.presentation.design_system.MusicListCard
-import com.seenu.dev.android.vibeplayer.presentation.design_system.MusicListCardSelectionMode
+import com.seenu.dev.android.vibeplayer.presentation.design_system.PlaylistImage
 import com.seenu.dev.android.vibeplayer.presentation.design_system.ShuffleAndPlayButtonRow
 import com.seenu.dev.android.vibeplayer.presentation.design_system.VibePlayerNavIconButton
 import com.seenu.dev.android.vibeplayer.presentation.model.TrackUiModel
+import com.seenu.dev.android.vibeplayer.presentation.music_player.MusicPlayerIntent
 import com.seenu.dev.android.vibeplayer.presentation.music_player.MusicPlayerViewModel
 import com.seenu.dev.android.vibeplayer.presentation.theme.HostGrotesk
 import com.seenu.dev.android.vibeplayer.presentation.theme.VibePlayerTheme
+import com.seenu.dev.android.vibeplayer.presentation.utils.ObserveAsEvents
 import org.koin.androidx.compose.koinViewModel
 import org.koin.compose.viewmodel.koinActivityViewModel
 import org.koin.core.parameter.parametersOf
@@ -68,13 +67,31 @@ fun PlaylistDetailScreen(
     playlistId: Long,
     onNavigateUp: () -> Unit,
     onAddSongs: (Long, String) -> Unit = { _, _ -> },
-    openPlayerScreen: () -> Unit = {}
+    openNowPlayingScreen: () -> Unit = {}
 ) {
     val viewModel: PlaylistDetailViewModel =
         koinViewModel(parameters = { parametersOf(playlistId) }, key = "playlist_$playlistId")
     val playerViewModel: MusicPlayerViewModel = koinActivityViewModel()
 
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+    ObserveAsEvents(viewModel.sideEffect) { sideEffect ->
+        when (sideEffect) {
+            is PlaylistDetailSideEffect.OnPlaylistTracksLoaded -> {
+                val shouldShuffle = sideEffect.shouldShuffle
+                if (shouldShuffle) {
+                    playerViewModel.onIntent(
+                        MusicPlayerIntent.EnableShuffleAndPlay
+                    )
+                } else {
+                    playerViewModel.onIntent(
+                        MusicPlayerIntent.Play
+                    )
+                }
+                openNowPlayingScreen()
+            }
+        }
+    }
 
     Scaffold(modifier = Modifier.fillMaxSize(), topBar = {
         TopAppBar(
@@ -96,8 +113,16 @@ fun PlaylistDetailScreen(
                     PlaylistDetailContent(
                         meta = uiState.meta!!,
                         tracks = uiState.tracks,
-                        onPlay = {},
-                        onShuffleAndPlay = {},
+                        onPlay = {
+                            viewModel.onIntent(
+                                PlaylistDetailIntent.PlayPlaylist(shouldShuffle = false)
+                            )
+                        },
+                        onShuffleAndPlay = {
+                            viewModel.onIntent(
+                                PlaylistDetailIntent.PlayPlaylist(shouldShuffle = true)
+                            )
+                        },
                         onAdd = {
                             onAddSongs(playlistId, uiState.meta?.playlist?.name ?: "")
                         }
@@ -127,15 +152,12 @@ fun PlaylistDetailContent(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Box(
+                PlaylistImage(
+                    meta = meta,
                     modifier = Modifier
                         .sizeIn(maxWidth = 200.dp, maxHeight = 200.dp)
                         .aspectRatio(1F)
-                        .background(
-                            color = MaterialTheme.colorScheme.outline,
-                            shape = CircleShape
-                        )
-                        .padding(8.dp)
+                        .clip(CircleShape)
                 )
                 Spacer(modifier = Modifier.height(12.dp))
                 Text(

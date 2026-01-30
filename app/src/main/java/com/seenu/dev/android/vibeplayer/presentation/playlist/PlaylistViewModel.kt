@@ -9,7 +9,7 @@ import com.seenu.dev.android.vibeplayer.domain.model.PlaylistMeta
 import com.seenu.dev.android.vibeplayer.domain.usecase.playlist.ChangePlaylistCoverImageUseCase
 import com.seenu.dev.android.vibeplayer.domain.usecase.playlist.CreatePlaylistUseCase
 import com.seenu.dev.android.vibeplayer.domain.usecase.playlist.DeletePlaylistUseCase
-import com.seenu.dev.android.vibeplayer.domain.usecase.playlist.LoadPlaylistTracks
+import com.seenu.dev.android.vibeplayer.domain.usecase.playlist.LoadPlaylistTracksUseCase
 import com.seenu.dev.android.vibeplayer.domain.usecase.playlist.RenamePlaylistUseCase
 import com.seenu.dev.android.vibeplayer.domain.usecase.track.GetFavoriteTracksPlaylistUseCase
 import com.seenu.dev.android.vibeplayer.util.FileUtils
@@ -33,7 +33,7 @@ class PlaylistViewModel constructor(
     private val renamePlaylistUseCase: RenamePlaylistUseCase,
     private val changePlaylistCoverImageUseCase: ChangePlaylistCoverImageUseCase,
     private val deletePlaylistUseCase: DeletePlaylistUseCase,
-    private val loadPlaylistTracks: LoadPlaylistTracks
+    private val loadPlaylistTracksUseCase: LoadPlaylistTracksUseCase
 ) : ViewModel() {
 
     private val _uiState: MutableStateFlow<PlaylistScreenUiState> = MutableStateFlow(
@@ -150,6 +150,9 @@ class PlaylistViewModel constructor(
                     _uiState.value = _uiState.value.copy(
                         sheetState = null
                     )
+                    _sideEffect.emit(
+                        PlaylistScreenSideEffect.OnPlaylistDeleted
+                    )
                 }
 
                 is PlaylistScreenIntent.OpenDeleteConfirmationSheet -> {
@@ -195,7 +198,7 @@ class PlaylistViewModel constructor(
                 }
 
                 is PlaylistScreenIntent.PlayPlaylist -> {
-                    loadPlaylistTracks(intent.meta.playlist.id)
+                    loadPlaylistTracksUseCase(intent.meta.playlist.id)
                     _uiState.value = _uiState.value.copy(
                         sheetState = null
                     )
@@ -255,4 +258,6 @@ sealed interface PlaylistScreenSideEffect {
     data object OpenImagePickerForCoverImage : PlaylistScreenSideEffect
     data class PlayPlaylistTrack(val isShuffle: Boolean) : PlaylistScreenSideEffect
     data object OpenMusicPlayerScreen : PlaylistScreenSideEffect
+
+    data object OnPlaylistDeleted : PlaylistScreenSideEffect
 }

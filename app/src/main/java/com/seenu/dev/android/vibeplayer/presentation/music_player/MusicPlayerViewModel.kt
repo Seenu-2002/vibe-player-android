@@ -14,8 +14,11 @@ import com.seenu.dev.android.vibeplayer.presentation.mapper.toUiModel
 import com.seenu.dev.android.vibeplayer.presentation.model.TrackUiModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.isActive
@@ -35,6 +38,9 @@ class MusicPlayerViewModel constructor(
     private val _uiState: MutableStateFlow<MusicPlayerUiState> =
         MutableStateFlow(MusicPlayerUiState())
     val uiState: StateFlow<MusicPlayerUiState> = _uiState.asStateFlow()
+
+    private val _sideEffect: MutableSharedFlow<MusicPlayerSideEffect> = MutableSharedFlow()
+    val sideEffect: SharedFlow<MusicPlayerSideEffect> = _sideEffect.asSharedFlow()
 
     init {
         viewModelScope.launch {
@@ -118,6 +124,7 @@ class MusicPlayerViewModel constructor(
                                 )
                             )
                         )
+                        _sideEffect.emit(MusicPlayerSideEffect.SongAddedToFavorites)
                     }
                 }
 
@@ -135,6 +142,7 @@ class MusicPlayerViewModel constructor(
                                 )
                             )
                         )
+                        _sideEffect.emit(MusicPlayerSideEffect.SongRemovedFromFavorites)
                     }
                 }
             }
@@ -440,4 +448,9 @@ sealed interface MusicPlayerIntent {
     data object MarkFavorite : MusicPlayerIntent
     data object UnmarkFavorite : MusicPlayerIntent
 
+}
+
+sealed interface MusicPlayerSideEffect {
+    data object SongAddedToFavorites : MusicPlayerSideEffect
+    data object SongRemovedFromFavorites : MusicPlayerSideEffect
 }

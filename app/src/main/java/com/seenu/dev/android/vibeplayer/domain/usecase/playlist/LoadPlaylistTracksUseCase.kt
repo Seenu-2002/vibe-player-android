@@ -7,7 +7,7 @@ import com.seenu.dev.android.vibeplayer.domain.usecase.player.LoadMediaItemsToPl
 import org.koin.core.annotation.Single
 
 @Single
-class LoadPlaylistTracks constructor(
+class LoadPlaylistTracksUseCase constructor(
     private val playlistRepository: PlaylistRepository,
     private val trackRepository: TrackRepository,
     private val loadMediaItemsToPlayerUseCase: LoadMediaItemsToPlayerUseCase,

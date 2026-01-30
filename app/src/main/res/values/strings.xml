@@ -37,4 +37,8 @@
     <string name="rename_playlist">Rename Playlist</string>
     <string name="delete_playlist">Delete Playlist</string>
     <string name="delete_playlist_msg">Are you sure you want to delete playlist <b>%1$s</b></string>
+    <string name="playlist_deleted_msg">Playlist deleted.</string>
+    <string name="song_added_to_favourites">Added to favourites</string>
+    <string name="song_removed_from_favourites">Removed from favourites</string>
+    <string name="song_added_to_playlist">Added to playlist <b>%1$s</b></string>
 </resources>

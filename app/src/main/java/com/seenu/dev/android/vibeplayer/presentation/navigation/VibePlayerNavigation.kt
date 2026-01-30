@@ -116,6 +116,9 @@ fun VibePlayerNavigation(startRoute: Route) {
                                             playlistName = playlistName
                                         )
                                     )
+                                },
+                                openNowPlayingScreen = {
+                                    backstack.add(Route.NowPlaying)
                                 }
                             )
                         }

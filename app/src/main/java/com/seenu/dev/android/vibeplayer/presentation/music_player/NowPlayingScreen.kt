@@ -24,17 +24,21 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.shadow.Shadow
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -52,6 +56,7 @@ import com.seenu.dev.android.vibeplayer.presentation.theme.bodyMediumRegular
 import com.seenu.dev.android.vibeplayer.presentation.theme.bodySmallRegular
 import com.seenu.dev.android.vibeplayer.presentation.theme.buttonHover
 import com.seenu.dev.android.vibeplayer.presentation.theme.textDisabled
+import com.seenu.dev.android.vibeplayer.presentation.utils.ObserveAsEvents
 import com.seenu.dev.android.vibeplayer.presentation.utils.toDurationLabel
 import org.koin.compose.viewmodel.koinActivityViewModel
 
@@ -73,6 +78,26 @@ fun SharedTransitionScope.NowPlayingScreen(
     val viewModel: MusicPlayerViewModel = koinActivityViewModel()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val trackState = uiState.trackState as? TrackUiState.Found?
+    val snackBarHostState = remember {
+        SnackbarHostState()
+    }
+
+    val context = LocalContext.current
+    ObserveAsEvents(viewModel.sideEffect) { sideEffect ->
+        when (sideEffect) {
+            MusicPlayerSideEffect.SongAddedToFavorites -> {
+                snackBarHostState.showSnackbar(
+                    message = context.getString(R.string.song_added_to_favourites)
+                )
+            }
+
+            MusicPlayerSideEffect.SongRemovedFromFavorites -> {
+                snackBarHostState.showSnackbar(
+                    message = context.getString(R.string.song_removed_from_favourites)
+                )
+            }
+        }
+    }
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
@@ -140,6 +165,11 @@ fun SharedTransitionScope.NowPlayingScreen(
                         )
                     }
                 }
+            )
+        },
+        snackbarHost = {
+            SnackbarHost(
+                hostState = snackBarHostState,
             )
         }
     ) { innerPadding ->
