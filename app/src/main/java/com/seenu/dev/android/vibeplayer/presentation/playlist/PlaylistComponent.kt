@@ -476,6 +476,7 @@ fun PlaylistCard(
     songsCount: Int,
     icon: @Composable (() -> Unit),
     modifier: Modifier = Modifier,
+    showMenu: Boolean = true,
     onMenuClick: () -> Unit = {}
 ) {
     Row(
@@ -507,17 +508,19 @@ fun PlaylistCard(
             )
         }
 
-        IconButton(
-            onClick = onMenuClick,
-            colors = IconButtonDefaults.iconButtonColors(
-                containerColor = Color.Unspecified
-            )
-        ) {
-            Icon(
-                painter = painterResource(R.drawable.ic_menu_dots),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSecondary
-            )
+        if (showMenu){
+            IconButton(
+                onClick = onMenuClick,
+                colors = IconButtonDefaults.iconButtonColors(
+                    containerColor = Color.Unspecified
+                )
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_menu_dots),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSecondary
+                )
+            }
         }
     }
 }

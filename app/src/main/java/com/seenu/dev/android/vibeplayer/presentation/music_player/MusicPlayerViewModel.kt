@@ -4,14 +4,18 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.seenu.dev.android.vibeplayer.domain.audio.AudioPlayer
 import com.seenu.dev.android.vibeplayer.domain.audio.PlaybackState
+import com.seenu.dev.android.vibeplayer.domain.model.PlaylistMeta
 import com.seenu.dev.android.vibeplayer.domain.model.RepeatMode
 import com.seenu.dev.android.vibeplayer.domain.model.Track
 import com.seenu.dev.android.vibeplayer.domain.usecase.player.LoadMediaItemsToPlayerUseCase
+import com.seenu.dev.android.vibeplayer.domain.usecase.playlist.AddSongsToPlaylistUseCase
+import com.seenu.dev.android.vibeplayer.domain.usecase.playlist.CreatePlaylistUseCase
 import com.seenu.dev.android.vibeplayer.domain.usecase.track.GetAllTracksUseCase
 import com.seenu.dev.android.vibeplayer.domain.usecase.track.GetTrackByUriUseCase
 import com.seenu.dev.android.vibeplayer.domain.usecase.track.UpdateTrackFavouriteUseCase
 import com.seenu.dev.android.vibeplayer.presentation.mapper.toUiModel
 import com.seenu.dev.android.vibeplayer.presentation.model.TrackUiModel
+import com.seenu.dev.android.vibeplayer.presentation.playlist.GetPlaylistsMetaUseCase
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -26,13 +30,17 @@ import kotlinx.coroutines.launch
 import org.koin.android.annotation.KoinViewModel
 import timber.log.Timber
 
+// FIXME: Break player actions and screen actions into separate viewmodel
 @KoinViewModel
 class MusicPlayerViewModel constructor(
     private val audioPlayer: AudioPlayer,
     private val loadMediaItemsToPlayerUseCase: LoadMediaItemsToPlayerUseCase,
     private val getAllTracksUseCase: GetAllTracksUseCase,
     private val updateFavoriteUseCase: UpdateTrackFavouriteUseCase,
-    private val getTrackByUriUseCase: GetTrackByUriUseCase
+    private val getTrackByUriUseCase: GetTrackByUriUseCase,
+    private val getPlaylistsMetaUseCase: GetPlaylistsMetaUseCase,
+    private val createPlaylistUseCase: CreatePlaylistUseCase,
+    private val addSongsToPlaylistUseCase: AddSongsToPlaylistUseCase
 ) : ViewModel() {
 
     private val _uiState: MutableStateFlow<MusicPlayerUiState> =
@@ -47,6 +55,8 @@ class MusicPlayerViewModel constructor(
             observerPlayerState()
         }
     }
+
+    private var playlistCollectJob: Job? = null
 
     fun onIntent(intent: MusicPlayerIntent) {
         viewModelScope.launch {
@@ -66,6 +76,7 @@ class MusicPlayerViewModel constructor(
                         )
                     )
                 }
+
                 is MusicPlayerIntent.PlayTrack -> {
                     updateTrack(trackUri = intent.trackUri)
                 }
@@ -144,6 +155,79 @@ class MusicPlayerViewModel constructor(
                         )
                         _sideEffect.emit(MusicPlayerSideEffect.SongRemovedFromFavorites)
                     }
+                }
+
+                is MusicPlayerIntent.ShowPlaylistList -> {
+                    viewModelScope.launch {
+                        if (playlistCollectJob != null) {
+                            playlistCollectJob?.cancel()
+                            playlistCollectJob = null
+                        }
+                        playlistCollectJob = viewModelScope.launch {
+                            getPlaylistsMetaUseCase().collectLatest { playlists ->
+                                _uiState.value = _uiState.value.copy(
+                                    playlistListState = PlaylistListState(playlists)
+                                )
+                            }
+                        }
+                    }
+                }
+
+                is MusicPlayerIntent.HidePlaylistList -> {
+                    _uiState.value = _uiState.value.copy(
+                        playlistListState = null
+                    )
+                    if (playlistCollectJob != null) {
+                        playlistCollectJob?.cancel()
+                        playlistCollectJob = null
+                    }
+                }
+
+                MusicPlayerIntent.OpenCreatePlaylistSheet -> {
+                    _uiState.value = _uiState.value.copy(
+                        createPlaylistState = CreatePlaylistState()
+                    )
+                }
+
+                is MusicPlayerIntent.UpdatePlaylistName -> {
+                    val currentState = _uiState.value.createPlaylistState
+                    if (currentState != null) {
+                        _uiState.value = _uiState.value.copy(
+                            createPlaylistState = currentState.copy(
+                                name = intent.name
+                            )
+                        )
+                    }
+                }
+
+                MusicPlayerIntent.CloseCreatePlaylistSheet -> {
+                    _uiState.value = _uiState.value.copy(
+                        createPlaylistState = null
+                    )
+                }
+
+                is MusicPlayerIntent.CreatePlaylist -> {
+                    createPlaylistUseCase(
+                        intent.name
+                    )
+                    _uiState.value = _uiState.value.copy(
+                        createPlaylistState = null
+                    )
+                }
+
+                is MusicPlayerIntent.AddTrackToPlaylist -> {
+                    addSongsToPlaylistUseCase(
+                        intent.playlistMeta.playlist.id,
+                        setOf(intent.trackId)
+                    )
+                    _uiState.value = _uiState.value.copy(
+                        playlistListState = null
+                    )
+                    _sideEffect.emit(
+                        MusicPlayerSideEffect.OnSongAddedToPlaylist(
+                            playlistName = intent.playlistMeta.playlist.name
+                        )
+                    )
                 }
             }
         }
@@ -404,8 +488,14 @@ data class MusicPlayerUiState constructor(
     val isShuffleEnabled: Boolean = false,
     val repeatMode: RepeatMode = RepeatMode.NONE,
     val trackState: TrackUiState = TrackUiState.Idle,
-    val loadTrackState: LoadTracksState = LoadTracksState.Idle
+    val loadTrackState: LoadTracksState = LoadTracksState.Idle,
+    val createPlaylistState: CreatePlaylistState? = null,
+    val playlistListState: PlaylistListState? = null
 )
+
+data class CreatePlaylistState(val name: String = "")
+
+data class PlaylistListState(val playlists: List<PlaylistMeta>)
 
 enum class LoadTracksState {
     Idle,
@@ -448,9 +538,22 @@ sealed interface MusicPlayerIntent {
     data object MarkFavorite : MusicPlayerIntent
     data object UnmarkFavorite : MusicPlayerIntent
 
+    data object ShowPlaylistList : MusicPlayerIntent
+
+    data object HidePlaylistList : MusicPlayerIntent
+
+    data object OpenCreatePlaylistSheet : MusicPlayerIntent
+    data class UpdatePlaylistName(val name: String) : MusicPlayerIntent
+    data class CreatePlaylist(val name: String) : MusicPlayerIntent
+    data object CloseCreatePlaylistSheet : MusicPlayerIntent
+
+    data class AddTrackToPlaylist(val playlistMeta: PlaylistMeta, val trackId: Long) : MusicPlayerIntent
+
 }
 
 sealed interface MusicPlayerSideEffect {
     data object SongAddedToFavorites : MusicPlayerSideEffect
     data object SongRemovedFromFavorites : MusicPlayerSideEffect
+
+    data class OnSongAddedToPlaylist(val playlistName: String) : MusicPlayerSideEffect
 }

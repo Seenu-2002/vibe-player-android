@@ -29,7 +29,6 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -51,6 +50,8 @@ import com.seenu.dev.android.vibeplayer.presentation.design_system.TrackImage
 import com.seenu.dev.android.vibeplayer.presentation.design_system.VibePlayerNavIconButton
 import com.seenu.dev.android.vibeplayer.presentation.design_system.dimension.LocalDimensions
 import com.seenu.dev.android.vibeplayer.domain.model.RepeatMode
+import com.seenu.dev.android.vibeplayer.presentation.design_system.bottom_sheet.CreatePlaylistBottomSheet
+import com.seenu.dev.android.vibeplayer.presentation.design_system.bottom_sheet.PlaylistListBottomSheet
 import com.seenu.dev.android.vibeplayer.presentation.theme.VibePlayerTheme
 import com.seenu.dev.android.vibeplayer.presentation.theme.bodyMediumRegular
 import com.seenu.dev.android.vibeplayer.presentation.theme.bodySmallRegular
@@ -96,6 +97,15 @@ fun SharedTransitionScope.NowPlayingScreen(
                     message = context.getString(R.string.song_removed_from_favourites)
                 )
             }
+
+            is MusicPlayerSideEffect.OnSongAddedToPlaylist -> {
+                snackBarHostState.showSnackbar(
+                    message = context.getString(
+                        R.string.song_added_to_playlist,
+                        sideEffect.playlistName
+                    )
+                )
+            }
         }
     }
 
@@ -115,7 +125,9 @@ fun SharedTransitionScope.NowPlayingScreen(
                 actions = {
                     IconButton(
                         onClick = {
-
+                            viewModel.onIntent(
+                                MusicPlayerIntent.ShowPlaylistList
+                            )
                         },
                         colors = IconButtonDefaults.iconButtonColors(
                             containerColor = MaterialTheme.colorScheme.buttonHover,
@@ -285,6 +297,56 @@ fun SharedTransitionScope.NowPlayingScreen(
                     .fillMaxWidth()
             )
         }
+
+        val playlistListState = uiState.playlistListState
+        if (playlistListState != null) {
+            PlaylistListBottomSheet(
+                onDismissRequest = {
+                    viewModel.onIntent(
+                        MusicPlayerIntent.HidePlaylistList
+                    )
+                },
+                playlists = playlistListState.playlists,
+                onPlaylistClicked = { playlist ->
+                    // FIXME: What if the song has been changed before adding to the playlist?
+                    val trackId = trackState?.track?.id ?: return@PlaylistListBottomSheet
+                    viewModel.onIntent(
+                        MusicPlayerIntent.AddTrackToPlaylist(
+                            trackId = trackId,
+                            playlistMeta = playlist
+                        )
+                    )
+                },
+                onCreatePlaylistClicked = {
+                    viewModel.onIntent(
+                        MusicPlayerIntent.OpenCreatePlaylistSheet
+                    )
+                }
+            )
+        }
+
+        val createPlaylistState = uiState.createPlaylistState
+        if (createPlaylistState != null) {
+            CreatePlaylistBottomSheet(
+                onDismissRequest = {
+                    viewModel.onIntent(
+                        MusicPlayerIntent.CloseCreatePlaylistSheet
+                    )
+                },
+                playlistName = createPlaylistState.name,
+                onNameChange = {
+                    viewModel.onIntent(
+                        MusicPlayerIntent.UpdatePlaylistName(it)
+                    )
+                },
+                onCreate = {
+                    viewModel.onIntent(
+                        MusicPlayerIntent.CreatePlaylist(createPlaylistState.name)
+                    )
+                }
+            )
+        }
+
     }
 }
 

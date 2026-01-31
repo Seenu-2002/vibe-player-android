@@ -29,7 +29,7 @@ interface PlaylistDao {
     @Query("INSERT INTO playlists (name) VALUES (:playlistName)")
     suspend fun createPlaylist(playlistName: String): Long
 
-    @Query("INSERT INTO playlist_track_cross_ref (playlistId, trackId) VALUES (:playlistId, :trackId)")
+    @Query("INSERT OR IGNORE INTO playlist_track_cross_ref (playlistId, trackId) VALUES (:playlistId, :trackId)")
     suspend fun addTrackToPlaylist(playlistId: Long, trackId: Long)
 
     @Transaction
