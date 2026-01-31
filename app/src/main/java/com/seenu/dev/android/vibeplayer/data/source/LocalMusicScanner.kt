@@ -4,9 +4,10 @@ import android.content.Context
 import android.os.Build
 import android.provider.MediaStore
 import com.seenu.dev.android.vibeplayer.data.model.MusicTrackEntity
+import org.koin.core.annotation.Factory
 import org.koin.core.annotation.Single
 
-@Single
+@Factory
 class LocalMusicScanner constructor(
     private val context: Context
 ) {
@@ -87,7 +88,8 @@ class LocalMusicScanner constructor(
                         size = size,
                         path = dataPath,
                         duration = duration,
-                        trackId = i++
+                        trackId = i++,
+                        isFavorite = false
                     )
                 )
             }

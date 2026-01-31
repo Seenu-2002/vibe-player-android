@@ -5,8 +5,13 @@ import android.provider.MediaStore
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -16,6 +21,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
@@ -29,43 +35,65 @@ import com.seenu.dev.android.vibeplayer.domain.model.PlaylistMeta
 fun PlaylistImage(meta: PlaylistMeta, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val track = meta.firstTrack
-    val albumArtUri = remember(track) {
-        if (track == null) {
-            return@remember null
+
+    val model = when {
+        meta.playlist.customImagePath != null -> {
+            ImageRequest.Builder(context)
+                .data(meta.playlist.customImagePath)
+                .crossfade(true)
+                .build()
         }
 
-        if (track.albumId > 0) {
-            ContentUris.withAppendedId(
-                MediaStore.Audio.Albums.EXTERNAL_CONTENT_URI,
-                track.albumId
-            )
-        } else null
+        else -> {
+            val albumArtUri = remember(track) {
+                if (track == null) {
+                    return@remember null
+                }
+
+                if (track.albumId > 0) {
+                    ContentUris.withAppendedId(
+                        MediaStore.Audio.Albums.EXTERNAL_CONTENT_URI,
+                        track.albumId
+                    )
+                } else null
+            }
+
+            if (albumArtUri != null) {
+                ImageRequest.Builder(context)
+                    .data(albumArtUri)
+                    .crossfade(true)
+                    .build()
+            } else {
+                null
+            }
+        }
     }
 
-    if (albumArtUri != null) {
+
+    if (model != null) {
         SubcomposeAsyncImage(
-            model = ImageRequest.Builder(context)
-                .data(albumArtUri)
-                .crossfade(true)
-                .build(),
+            model = model,
             error = {
-                PlaylistDefaultThumbnail()
+                PlaylistDefaultThumbnail(modifier = modifier)
             },
-            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            contentDescription = "${meta.playlist.name} playlist image",
             modifier = modifier
         )
     } else {
-        PlaylistDefaultThumbnail()
+        PlaylistDefaultThumbnail(modifier = modifier)
     }
 }
 
 @Composable
 fun PlaylistDefaultThumbnail(modifier: Modifier = Modifier) {
-    PlaylistDefaultThumbnailContainer(icon = {
+    PlaylistDefaultThumbnailContainer(modifier = modifier, icon = {
         Icon(
             painter = painterResource(R.drawable.ic_playlist),
             contentDescription = null,
-            modifier = modifier.matchParentSize(),
+            modifier = Modifier
+                .sizeIn(maxWidth = 100.dp, maxHeight = 100.dp)
+                .aspectRatio(1F),
             tint = MaterialTheme.colorScheme.primary
         )
     })
@@ -73,21 +101,25 @@ fun PlaylistDefaultThumbnail(modifier: Modifier = Modifier) {
 
 @Composable
 fun FavouritePlaylistThumbnail(modifier: Modifier = Modifier) {
-    PlaylistDefaultThumbnailContainer(icon = {
+    PlaylistDefaultThumbnailContainer(modifier = modifier, icon = {
         Icon(
             painter = painterResource(R.drawable.ic_heart),
             contentDescription = null,
-            modifier = modifier.matchParentSize(),
+            modifier = Modifier
+                .sizeIn(maxWidth = 100.dp, maxHeight = 100.dp)
+                .aspectRatio(1F),
             tint = Color.Unspecified
         )
     })
 }
 
 @Composable
-private fun PlaylistDefaultThumbnailContainer(icon: @Composable BoxScope.() -> Unit, modifier: Modifier = Modifier) {
+private fun PlaylistDefaultThumbnailContainer(
+    icon: @Composable BoxScope.() -> Unit,
+    modifier: Modifier = Modifier
+) {
     Box(
-        modifier = Modifier
-            .size(64.dp)
+        modifier = modifier
             .background(
                 brush = Brush.verticalGradient(
                     colors = listOf(

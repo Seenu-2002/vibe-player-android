@@ -1,4 +1,4 @@
-package com.seenu.dev.android.vibeplayer.domain.usecase
+package com.seenu.dev.android.vibeplayer.domain.usecase.player
 
 import com.seenu.dev.android.vibeplayer.domain.audio.AudioPlayer
 import com.seenu.dev.android.vibeplayer.domain.model.Track

@@ -1,6 +1,6 @@
-package com.seenu.dev.android.vibeplayer.presentation.design_system
+package com.seenu.dev.android.vibeplayer.presentation.design_system.bottom_sheet
 
-import android.R.attr.text
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -15,7 +15,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.ModalBottomSheetProperties
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -28,29 +27,30 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.seenu.dev.android.vibeplayer.R
+import com.seenu.dev.android.vibeplayer.presentation.design_system.VibePlayerButton
+import com.seenu.dev.android.vibeplayer.presentation.design_system.VibePlayerPrimaryButton
 import com.seenu.dev.android.vibeplayer.presentation.theme.VibePlayerTheme
 import com.seenu.dev.android.vibeplayer.presentation.theme.bodyLargeRegular
 import com.seenu.dev.android.vibeplayer.presentation.theme.buttonHover
-import com.seenu.dev.android.vibeplayer.presentation.theme.surfaceHigher
 
 @Preview
 @Composable
-private fun CreatePlaylistBottomSheetPreview() {
+private fun RenamePlaylistBottomSheetPreview() {
     VibePlayerTheme {
-        CreatePlaylistBottomSheet(
+        RenamePlaylistBottomSheet(
             onDismissRequest = {},
             playlistName = "My Playlist",
             onNameChange = {},
-            onCreate = {}
+            onRename = {}
         )
     }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun CreatePlaylistBottomSheet(
+fun RenamePlaylistBottomSheet(
     onDismissRequest: () -> Unit,
-    onCreate: () -> Unit,
+    onRename: () -> Unit,
     playlistName: String,
     onNameChange: (String) -> Unit,
     maxLength: Int = 40,
@@ -69,7 +69,7 @@ fun CreatePlaylistBottomSheet(
             verticalArrangement = Arrangement.spacedBy(20.dp)
         ) {
             Text(
-                text = stringResource(R.string.create_playlist),
+                text = stringResource(R.string.rename_playlist),
                 textAlign = TextAlign.Center,
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onPrimary,
@@ -142,9 +142,9 @@ fun CreatePlaylistBottomSheet(
                     modifier = Modifier.weight(1f)
                 )
                 VibePlayerPrimaryButton(
-                    text = stringResource(R.string.create),
+                    text = stringResource(R.string.rename),
                     enabled = playlistName.isNotBlank(),
-                    onClick = onCreate,
+                    onClick = onRename,
                     modifier = Modifier.weight(1f),
                 )
             }

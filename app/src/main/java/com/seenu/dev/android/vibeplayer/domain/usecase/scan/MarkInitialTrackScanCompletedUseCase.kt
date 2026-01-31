@@ -1,4 +1,4 @@
-package com.seenu.dev.android.vibeplayer.domain.usecase
+package com.seenu.dev.android.vibeplayer.domain.usecase.scan
 
 import com.seenu.dev.android.vibeplayer.domain.repository.AppPreferenceRepository
 import org.koin.core.annotation.Single

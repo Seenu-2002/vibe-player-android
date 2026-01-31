@@ -9,5 +9,6 @@ data class Track constructor(
     val albumId: Long,
     val album: String?,
     val size: Long,
-    val duration: Long
+    val duration: Long,
+    val isFavorite: Boolean
 )

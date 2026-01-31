@@ -103,6 +103,27 @@ class ExoAudioPlayer constructor(
         player.play()
     }
 
+    override fun playTrack(uri: String) {
+        Timber.d("Playing track with URI: $uri")
+        val index = findTrackIndex(uri)
+        if (index != -1) {
+            playTrack(index)
+        } else {
+            Timber.d("Track with URI: $uri not found in loaded tracks.")
+        }
+    }
+
+    override fun playRandomTrack() {
+        Timber.d("Playing random track")
+        val totalTracks = player.mediaItemCount
+        if (totalTracks == 0) {
+            Timber.d("No tracks loaded to play randomly.")
+            return
+        }
+        val randomIndex = (0 until totalTracks).random()
+        playTrack(randomIndex)
+    }
+
     override fun pause() {
         Timber.d("Pausing playback")
         player.pause()
@@ -146,6 +167,13 @@ class ExoAudioPlayer constructor(
         return player.currentMediaItemIndex
     }
 
+    override fun currentTrackUri(): String? {
+        val currentItem = player.currentMediaItem
+        val uri = currentItem?.localConfiguration?.uri?.toString()
+        Timber.d("Current track URI: $uri")
+        return uri
+    }
+
     override fun clearTracks() {
         Timber.d("Clearing all loaded tracks")
         player.clearMediaItems()
@@ -156,8 +184,7 @@ class ExoAudioPlayer constructor(
         Timber
             .d("Loading tracks (count): ${paths.size} starting at index: $startIndex")
         if (paths == loadedTracks) {
-            Timber
-                .d("Tracks are already loaded, skipping load.")
+            Timber.d("Tracks are already loaded, skipping load.")
             return
         }
 

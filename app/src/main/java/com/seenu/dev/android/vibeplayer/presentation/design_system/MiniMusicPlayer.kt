@@ -50,7 +50,8 @@ private fun MiniMusicPlayerPreview() {
                     artistName = "Artist Name",
                     duration = 215000L,
                     durationLabel = "3:35",
-                    filePath = ""
+                    filePath = "",
+                    isFavorite = false
                 ),
                 onPlayPause = {},
                 onNext = {},

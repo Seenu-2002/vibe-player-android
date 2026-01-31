@@ -2,9 +2,7 @@ package com.seenu.dev.android.vibeplayer.presentation.music_list
 
 import android.annotation.SuppressLint
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.SharedTransitionScope
-import androidx.compose.animation.core.AnimationScope
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -31,7 +29,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -60,6 +57,7 @@ import com.seenu.dev.android.vibeplayer.presentation.design_system.ScanningMusic
 import com.seenu.dev.android.vibeplayer.presentation.design_system.ShuffleAndPlayButtonRow
 import com.seenu.dev.android.vibeplayer.presentation.design_system.dimension.LocalDimensions
 import com.seenu.dev.android.vibeplayer.presentation.model.TrackUiModel
+import com.seenu.dev.android.vibeplayer.presentation.music_player.LoadTracksState
 import com.seenu.dev.android.vibeplayer.presentation.music_player.MusicPlayerIntent
 import com.seenu.dev.android.vibeplayer.presentation.music_player.MusicPlayerViewModel
 import com.seenu.dev.android.vibeplayer.presentation.playlist.PlaylistComponent
@@ -79,9 +77,10 @@ import timber.log.Timber
 @Composable
 fun SharedTransitionScope.MusicListScreen(
     openAddSongsToPlaylistScreen: (Long, String) -> Unit,
-    onPlay: (TrackUiModel) -> Unit,
     onScanMusic: () -> Unit,
     onSearch: () -> Unit,
+    openNowPlayingScreen: () -> Unit,
+    openPlaylistDetailScreen: (Long) -> Unit
 ) {
 
     val viewModel: MusicListViewModel = koinViewModel()
@@ -99,7 +98,6 @@ fun SharedTransitionScope.MusicListScreen(
     val snackBarHostState = remember {
         SnackbarHostState()
     }
-    Timber.d("Shared view model instance: $scanResultViewModel")
 
     val context = LocalContext.current
     LaunchedEffect(Unit) {
@@ -120,9 +118,31 @@ fun SharedTransitionScope.MusicListScreen(
         }
     }
 
+    LaunchedEffect(uiState) {
+        if (uiState.tracks.isNotEmpty() && uiState.isTracksLoaded.not()) {
+            playerViewModel.onIntent(
+                MusicPlayerIntent.LoadTracksToPlayer(
+                    uiState.tracks
+                )
+            )
+        }
+    }
+
+    val playerUiState by playerViewModel.uiState.collectAsStateWithLifecycle()
+    LaunchedEffect(playerUiState.loadTrackState) {
+        when (playerUiState.loadTrackState) {
+            LoadTracksState.Loaded -> {
+                viewModel.onIntent(MusicListIntent.OnTracksLoaded)
+            }
+
+            else -> {}
+        }
+    }
+
     MiniMusicPlayerScaffold(
         modifier = Modifier.fillMaxSize(),
         viewModel = playerViewModel,
+        onMiniPlayerClick = openNowPlayingScreen,
         topBar = {
             TopAppBar(
                 title = {
@@ -219,12 +239,12 @@ fun SharedTransitionScope.MusicListScreen(
                 }
 
                 else -> {
-                    if (uiState.isLoading) {
+                    if (uiState.isLoading || !uiState.isTracksLoaded) {
                         CircularProgressIndicator(
                             modifier = Modifier.align(Alignment.Center),
                             color = MaterialTheme.colorScheme.accent
                         )
-                    } else if (uiState.musicList.isEmpty()) {
+                    } else if (uiState.tracks.isEmpty()) {
                         NoMusicFoundCard(
                             onScanAgain = {
                                 viewModel.onIntent(
@@ -247,7 +267,7 @@ fun SharedTransitionScope.MusicListScreen(
                             if (uiState.activeTab == PlaylistSongsSwitcherTab.SONGS) {
 
                                 ShuffleAndPlayButtonRow(
-                                    totalSongsCount = uiState.musicList.size,
+                                    totalSongsCount = uiState.tracks.size,
                                     onShuffleAndPlay = {
                                         playerViewModel.onIntent(MusicPlayerIntent.EnableShuffleAndPlay)
                                     },
@@ -259,9 +279,15 @@ fun SharedTransitionScope.MusicListScreen(
                                         .padding(vertical = 8.dp, horizontal = 16.dp)
                                 )
                                 MusicListContent(
-                                    tracks = uiState.musicList,
-                                    onClicked = {
-                                        onPlay(it)
+                                    tracks = uiState.tracksUiModel,
+                                    onClicked = { track ->
+                                        playerViewModel.onIntent(
+                                            MusicPlayerIntent.PlayTrack(
+                                                trackId = track.id,
+                                                trackUri = track.filePath
+                                            )
+                                        )
+                                        openNowPlayingScreen()
                                     },
                                     listState = trackListState,
                                     modifier = Modifier
@@ -283,7 +309,9 @@ fun SharedTransitionScope.MusicListScreen(
                                                 message = message
                                             )
                                         }
-                                    }
+                                    },
+                                    openPlaylistDetailScreen = openPlaylistDetailScreen,
+                                    openNowPlayingScreen = openNowPlayingScreen
                                 )
                             }
                         }

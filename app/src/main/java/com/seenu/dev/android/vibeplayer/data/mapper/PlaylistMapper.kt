@@ -7,12 +7,14 @@ import com.seenu.dev.android.vibeplayer.domain.model.PlaylistMeta
 
 fun PlaylistEntity.toDomain() = Playlist(
     id = this.playlistId,
-    name = this.name
+    name = this.name,
+    customImagePath = this.customImagePath
 )
 
 fun Playlist.toEntity() = PlaylistEntity(
     playlistId = this.id,
-    name = this.name
+    name = this.name,
+    customImagePath = this.customImagePath
 )
 
 fun PlaylistMetaEntity.toDomain() = PlaylistMeta(

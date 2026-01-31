@@ -4,6 +4,7 @@ import androidx.compose.ui.graphics.Color
 
 val ButtonPrimary = Color(0xFFDE84FF)
 val ButtonPrimary30 = Color(0x4DDE84FF)
+val ButtonDestructive = Color(0xFFFF5667)
 val ButtonHover = Color(0x471A2735)
 val TextPrimary = Color(0xFFFFFFFF)
 val TextSecondary = Color(0xFFA7BBD1)

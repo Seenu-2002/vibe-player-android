@@ -8,5 +8,6 @@ data class TrackUiModel constructor(
     val artistName: String,
     val duration: Long,
     val durationLabel: String,
-    val filePath: String
+    val filePath: String,
+    val isFavorite: Boolean
 )

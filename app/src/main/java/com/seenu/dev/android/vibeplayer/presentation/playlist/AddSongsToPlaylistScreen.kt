@@ -49,7 +49,8 @@ import org.koin.core.parameter.parametersOf
 @Composable
 fun AddSongsToPlaylistScreen(playlistId: Long, onNavigateUp: () -> Unit) {
     val viewModel: AddSongsToPlaylistViewModel = koinViewModel(
-        parameters = { parametersOf(playlistId) }
+        parameters = { parametersOf(playlistId) },
+        key = "AddSongsToPlaylistViewModel_$playlistId"
     )
     val sharedViewModel: PlaylistSharedViewModel = koinActivityViewModel()
 

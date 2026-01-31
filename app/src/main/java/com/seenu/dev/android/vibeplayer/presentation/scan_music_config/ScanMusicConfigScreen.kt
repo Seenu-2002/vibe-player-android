@@ -31,7 +31,6 @@ fun ScanMusicScreen(onNavigateUp: () -> Unit, onScanCompleted: (Int) -> Unit) {
     val viewModel: ScanMusicViewModel = koinViewModel()
     val scanResultViewModel: ScanResultViewModel = koinActivityViewModel()
     val uiState by viewModel.scanMusicState.collectAsStateWithLifecycle()
-    Timber.d("Shared view model instance: $scanResultViewModel")
 
     LaunchedEffect(Unit) {
         viewModel.scanResultState.collect { scanResultState ->

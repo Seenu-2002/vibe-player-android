@@ -24,17 +24,20 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.shadow.Shadow
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -47,40 +50,72 @@ import com.seenu.dev.android.vibeplayer.presentation.design_system.TrackImage
 import com.seenu.dev.android.vibeplayer.presentation.design_system.VibePlayerNavIconButton
 import com.seenu.dev.android.vibeplayer.presentation.design_system.dimension.LocalDimensions
 import com.seenu.dev.android.vibeplayer.domain.model.RepeatMode
+import com.seenu.dev.android.vibeplayer.presentation.design_system.bottom_sheet.CreatePlaylistBottomSheet
+import com.seenu.dev.android.vibeplayer.presentation.design_system.bottom_sheet.PlaylistListBottomSheet
 import com.seenu.dev.android.vibeplayer.presentation.theme.VibePlayerTheme
 import com.seenu.dev.android.vibeplayer.presentation.theme.bodyMediumRegular
 import com.seenu.dev.android.vibeplayer.presentation.theme.bodySmallRegular
 import com.seenu.dev.android.vibeplayer.presentation.theme.buttonHover
 import com.seenu.dev.android.vibeplayer.presentation.theme.textDisabled
+import com.seenu.dev.android.vibeplayer.presentation.utils.ObserveAsEvents
 import com.seenu.dev.android.vibeplayer.presentation.utils.toDurationLabel
 import org.koin.compose.viewmodel.koinActivityViewModel
 
 @Preview
 @Composable
-private fun MusicPlayerScreenPreview() {
+private fun NowPlayingScreenPreview() {
     VibePlayerTheme {
         SharedTransitionScope {
-            MusicPlayerScreen(trackId = 121L, onNavigateUp = {})
+            NowPlayingScreen(onNavigateUp = {})
         }
     }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SharedTransitionScope.MusicPlayerScreen(
-    trackId: Long,
+fun SharedTransitionScope.NowPlayingScreen(
     onNavigateUp: () -> Unit
 ) {
     val viewModel: MusicPlayerViewModel = koinActivityViewModel()
-    val uiState by viewModel.musicPlayerUiState.collectAsStateWithLifecycle()
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val trackState = uiState.trackState as? TrackUiState.Found?
+    val snackBarHostState = remember {
+        SnackbarHostState()
+    }
 
-    LaunchedEffect(trackId) {
-        viewModel.onIntent(
-            MusicPlayerIntent.PrepareAndPlay(
-                trackId = trackId
-            )
-        )
+    val context = LocalContext.current
+    ObserveAsEvents(viewModel.sideEffect) { sideEffect ->
+        when (sideEffect) {
+            MusicPlayerSideEffect.SongAddedToFavorites -> {
+                snackBarHostState.showSnackbar(
+                    message = context.getString(R.string.song_added_to_favourites)
+                )
+            }
+
+            MusicPlayerSideEffect.SongRemovedFromFavorites -> {
+                snackBarHostState.showSnackbar(
+                    message = context.getString(R.string.song_removed_from_favourites)
+                )
+            }
+
+            is MusicPlayerSideEffect.OnSongAddedToPlaylist -> {
+                snackBarHostState.showSnackbar(
+                    message = context.getString(
+                        R.string.song_added_to_playlist,
+                        sideEffect.playlistName
+                    )
+                )
+            }
+
+            is MusicPlayerSideEffect.PlaylistAlreadyExists -> {
+                snackBarHostState.showSnackbar(
+                    message = context.getString(
+                        R.string.playlist_already_exists,
+                        sideEffect.playlistName
+                    )
+                )
+            }
+        }
     }
 
     Scaffold(
@@ -95,7 +130,67 @@ fun SharedTransitionScope.MusicPlayerScreen(
                             onNavigateUp()
                         }
                     )
+                },
+                actions = {
+                    IconButton(
+                        onClick = {
+                            viewModel.onIntent(
+                                MusicPlayerIntent.ShowPlaylistList
+                            )
+                        },
+                        colors = IconButtonDefaults.iconButtonColors(
+                            containerColor = MaterialTheme.colorScheme.buttonHover,
+                            contentColor = MaterialTheme.colorScheme.onSecondary
+                        )
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_playlist),
+                            contentDescription = "Playlist Icon",
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
+
+                    IconButton(
+                        onClick = {
+                            val trackState = uiState.trackState
+                            if (trackState is TrackUiState.Found && trackState.track != null) {
+                                val isFavorite = trackState.track.isFavorite
+                                if (isFavorite) {
+                                    viewModel.onIntent(
+                                        MusicPlayerIntent.UnmarkFavorite
+                                    )
+                                } else {
+                                    viewModel.onIntent(
+                                        MusicPlayerIntent.MarkFavorite
+                                    )
+                                }
+                            }
+                        },
+                        colors = IconButtonDefaults.iconButtonColors(
+                            containerColor = MaterialTheme.colorScheme.buttonHover,
+                            contentColor = MaterialTheme.colorScheme.onPrimary
+                        )
+                    ) {
+                        val iconRes =
+                            (uiState.trackState as? TrackUiState.Found)?.track?.isFavorite?.let {
+                                if (it) {
+                                    R.drawable.ic_heart_filled
+                                } else {
+                                    R.drawable.ic_heart_outline
+                                }
+                            } ?: R.drawable.ic_heart_outline
+                        Icon(
+                            painter = painterResource(iconRes),
+                            contentDescription = "Favorite Icon",
+                            modifier = Modifier.size(16.dp),
+                        )
+                    }
                 }
+            )
+        },
+        snackbarHost = {
+            SnackbarHost(
+                hostState = snackBarHostState,
             )
         }
     ) { innerPadding ->
@@ -122,7 +217,7 @@ fun SharedTransitionScope.MusicPlayerScreen(
                     .clip(MaterialTheme.shapes.small)
                     .sharedElement(
                         sharedContentState = rememberSharedContentState(
-                            "track_image(${trackId})"
+                            "track_image()"
                         ),
                         animatedVisibilityScope = LocalNavAnimatedContentScope.current,
                         boundsTransform = { _, _ ->
@@ -143,7 +238,7 @@ fun SharedTransitionScope.MusicPlayerScreen(
                     .fillMaxWidth()
                     .sharedElement(
                         sharedContentState = rememberSharedContentState(
-                            "track_title(${trackId})"
+                            "track_title()"
                         ),
                         animatedVisibilityScope = LocalNavAnimatedContentScope.current,
                         boundsTransform = { _, _ ->
@@ -162,7 +257,7 @@ fun SharedTransitionScope.MusicPlayerScreen(
                     .fillMaxWidth()
                     .sharedElement(
                         sharedContentState = rememberSharedContentState(
-                            "track_artist(${trackId})"
+                            "track_artist()"
                         ),
                         animatedVisibilityScope = LocalNavAnimatedContentScope.current,
                         boundsTransform = { _, _ ->
@@ -211,6 +306,57 @@ fun SharedTransitionScope.MusicPlayerScreen(
                     .fillMaxWidth()
             )
         }
+
+        val playlistListState = uiState.playlistListState
+        if (playlistListState != null) {
+            PlaylistListBottomSheet(
+                onDismissRequest = {
+                    viewModel.onIntent(
+                        MusicPlayerIntent.HidePlaylistList
+                    )
+                },
+                playlists = playlistListState.playlists,
+                onPlaylistClicked = { playlist ->
+                    // FIXME: What if the song has been changed before adding to the playlist?
+                    val trackId = trackState?.track?.id ?: return@PlaylistListBottomSheet
+                    viewModel.onIntent(
+                        MusicPlayerIntent.AddTrackToPlaylist(
+                            trackId = trackId,
+                            playlistMeta = playlist
+                        )
+                    )
+                },
+                onCreatePlaylistClicked = {
+                    viewModel.onIntent(
+                        MusicPlayerIntent.OpenCreatePlaylistSheet
+                    )
+                }
+            )
+        }
+
+        val createPlaylistState = uiState.createPlaylistState
+        if (createPlaylistState != null) {
+            CreatePlaylistBottomSheet(
+                onDismissRequest = {
+                    viewModel.onIntent(
+                        MusicPlayerIntent.CloseCreatePlaylistSheet
+                    )
+                },
+                playlistName = createPlaylistState.name,
+                onNameChange = {
+                    viewModel.onIntent(
+                        MusicPlayerIntent.UpdatePlaylistName(it)
+                    )
+                },
+                onCreate = {
+                    val track = trackState?.track ?: return@CreatePlaylistBottomSheet
+                    viewModel.onIntent(
+                        MusicPlayerIntent.CreatePlaylistAndAddSong(createPlaylistState.name, track.id)
+                    )
+                }
+            )
+        }
+
     }
 }
 

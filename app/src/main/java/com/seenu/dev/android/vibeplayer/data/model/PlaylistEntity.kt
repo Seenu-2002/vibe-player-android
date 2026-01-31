@@ -11,6 +11,7 @@ data class PlaylistEntity constructor(
     @PrimaryKey(autoGenerate = true)
     val playlistId: Long,
     val name: String,
+    val customImagePath: String? = null
 )
 
 @Entity(

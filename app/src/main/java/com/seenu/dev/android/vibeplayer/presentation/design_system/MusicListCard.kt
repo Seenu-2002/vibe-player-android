@@ -58,7 +58,8 @@ private fun MusicListCardPreview() {
                 artistName = "Artist Name",
                 duration = 215000L,
                 durationLabel = "3:35",
-                filePath = ""
+                filePath = "",
+                isFavorite = false
             )
             MusicListCard(track = music, modifier = Modifier.padding(16.dp))
         }
@@ -126,6 +127,51 @@ fun SharedTransitionScope.MusicListCard(track: TrackUiModel, modifier: Modifier 
                             tween(500)
                         }
                     ),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+        Text(
+            text = track.durationLabel,
+            style = MaterialTheme.typography.bodyMediumRegular,
+            color = MaterialTheme.colorScheme.onSecondary
+        )
+    }
+}
+@Composable
+fun MusicListCard(track: TrackUiModel, modifier: Modifier = Modifier) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        TrackImage(
+            track = track,
+            modifier = Modifier
+                .size(64.dp)
+                .clip(MaterialTheme.shapes.small)
+        )
+        Column(
+            modifier = Modifier
+                .weight(1F)
+                .padding(12.dp), verticalArrangement = Arrangement.Center
+        ) {
+            Text(
+                text = track.name,
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onPrimary,
+                modifier = Modifier
+                    .fillMaxWidth(),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = track.artistName,
+                style = MaterialTheme.typography.bodyMediumRegular,
+                color = MaterialTheme.colorScheme.onSecondary,
+                modifier = Modifier
+                    .fillMaxWidth(),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
