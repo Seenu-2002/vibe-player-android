@@ -1,7 +1,6 @@
-package com.seenu.dev.android.vibeplayer.presentation.playlist
+package com.seenu.dev.android.vibeplayer.domain.usecase.playlist
 
 import com.seenu.dev.android.vibeplayer.domain.model.PlaylistMeta
-import com.seenu.dev.android.vibeplayer.domain.repository.music.TrackRepository
 import com.seenu.dev.android.vibeplayer.domain.repository.playlist.PlaylistRepository
 import kotlinx.coroutines.flow.Flow
 import org.koin.core.annotation.Single

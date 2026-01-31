@@ -9,6 +9,7 @@ import com.seenu.dev.android.vibeplayer.domain.model.PlaylistMeta
 import com.seenu.dev.android.vibeplayer.domain.usecase.playlist.ChangePlaylistCoverImageUseCase
 import com.seenu.dev.android.vibeplayer.domain.usecase.playlist.CreatePlaylistUseCase
 import com.seenu.dev.android.vibeplayer.domain.usecase.playlist.DeletePlaylistUseCase
+import com.seenu.dev.android.vibeplayer.domain.usecase.playlist.GetPlaylistsMetaUseCase
 import com.seenu.dev.android.vibeplayer.domain.usecase.playlist.LoadPlaylistTracksUseCase
 import com.seenu.dev.android.vibeplayer.domain.usecase.playlist.RenamePlaylistUseCase
 import com.seenu.dev.android.vibeplayer.domain.usecase.track.GetFavoriteTracksPlaylistUseCase

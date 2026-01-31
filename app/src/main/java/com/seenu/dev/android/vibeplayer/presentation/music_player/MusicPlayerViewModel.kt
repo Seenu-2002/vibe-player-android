@@ -16,7 +16,7 @@ import com.seenu.dev.android.vibeplayer.domain.usecase.track.GetTrackByUriUseCas
 import com.seenu.dev.android.vibeplayer.domain.usecase.track.UpdateTrackFavouriteUseCase
 import com.seenu.dev.android.vibeplayer.presentation.mapper.toUiModel
 import com.seenu.dev.android.vibeplayer.presentation.model.TrackUiModel
-import com.seenu.dev.android.vibeplayer.presentation.playlist.GetPlaylistsMetaUseCase
+import com.seenu.dev.android.vibeplayer.domain.usecase.playlist.GetPlaylistsMetaUseCase
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
