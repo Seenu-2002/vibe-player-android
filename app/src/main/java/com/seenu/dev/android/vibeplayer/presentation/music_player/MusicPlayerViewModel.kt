@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.seenu.dev.android.vibeplayer.domain.audio.AudioPlayer
 import com.seenu.dev.android.vibeplayer.domain.audio.PlaybackState
+import com.seenu.dev.android.vibeplayer.domain.exceptions.PlaylistAlreadyExistException
 import com.seenu.dev.android.vibeplayer.domain.model.PlaylistMeta
 import com.seenu.dev.android.vibeplayer.domain.model.RepeatMode
 import com.seenu.dev.android.vibeplayer.domain.model.Track
@@ -67,14 +68,23 @@ class MusicPlayerViewModel constructor(
                             loadTrackState = LoadTracksState.Loading
                         )
                     )
-                    loadMediaItemsToPlayerUseCase(
-                        intent.tracks
-                    )
-                    _uiState.emit(
-                        uiState.value.copy(
-                            loadTrackState = LoadTracksState.Loaded
+                    try {
+                        loadMediaItemsToPlayerUseCase(
+                            intent.tracks
                         )
-                    )
+                        _uiState.emit(
+                            uiState.value.copy(
+                                loadTrackState = LoadTracksState.Loaded
+                            )
+                        )
+                    } catch(exp: Exception) {
+                        exp.printStackTrace()
+                        _uiState.emit(
+                            uiState.value.copy(
+                                loadTrackState = LoadTracksState.Error
+                            )
+                        )
+                    }
                 }
 
                 is MusicPlayerIntent.PlayTrack -> {
@@ -87,6 +97,10 @@ class MusicPlayerViewModel constructor(
 
                 MusicPlayerIntent.Play -> {
                     audioPlayer.play()
+                }
+
+                MusicPlayerIntent.PlayFirstTrack -> {
+                    audioPlayer.playTrack(0)
                 }
 
                 MusicPlayerIntent.Pause -> {
@@ -206,13 +220,40 @@ class MusicPlayerViewModel constructor(
                     )
                 }
 
-                is MusicPlayerIntent.CreatePlaylist -> {
-                    createPlaylistUseCase(
-                        intent.name
-                    )
-                    _uiState.value = _uiState.value.copy(
-                        createPlaylistState = null
-                    )
+                is MusicPlayerIntent.CreatePlaylistAndAddSong -> {
+                    try {
+                        val playlistId = createPlaylistUseCase(
+                            intent.name
+                        )
+                        if (playlistCollectJob != null) {
+                            playlistCollectJob?.cancel()
+                            playlistCollectJob = null
+                        }
+
+                        addSongsToPlaylistUseCase(
+                            playlistId,
+                            setOf(intent.trackId)
+                        )
+                        _uiState.value = _uiState.value.copy(
+                            createPlaylistState = null,
+                            playlistListState = null,
+                        )
+                        _sideEffect.emit(
+                            MusicPlayerSideEffect.OnSongAddedToPlaylist(
+                                playlistName = intent.name
+                            )
+                        )
+                    } catch (exp: PlaylistAlreadyExistException) {
+                        exp.printStackTrace()
+                        _uiState.value = _uiState.value.copy(
+                            createPlaylistState = null,
+                        )
+                        _sideEffect.emit(
+                            MusicPlayerSideEffect.PlaylistAlreadyExists(
+                                playlistName = intent.name
+                            )
+                        )
+                    }
                 }
 
                 is MusicPlayerIntent.AddTrackToPlaylist -> {
@@ -306,7 +347,7 @@ class MusicPlayerViewModel constructor(
         audioPlayer.playTrack(0)
     }
 
-    private suspend fun shuffleAndPlay() {
+    private fun shuffleAndPlay() {
         audioPlayer.shuffle(true)
         audioPlayer.playRandomTrack()
     }
@@ -521,32 +562,26 @@ sealed interface MusicPlayerIntent {
     data class LoadTracksToPlayer(val tracks: List<Track>) : MusicPlayerIntent
     data class PlayTrack constructor(val trackId: Long, val trackUri: String) :
         MusicPlayerIntent
-
     data object LoadStateFromAudioPlayer : MusicPlayerIntent
+    data object PlayFirstTrack : MusicPlayerIntent
     data object Play : MusicPlayerIntent
     data object Pause : MusicPlayerIntent
     data object Next : MusicPlayerIntent
     data object Previous : MusicPlayerIntent
     data class Seek constructor(val to: Long) : MusicPlayerIntent
     data class Shuffle constructor(val enable: Boolean) : MusicPlayerIntent
-    data class ChangeRepeatMode constructor(val mode: com.seenu.dev.android.vibeplayer.domain.model.RepeatMode) :
+    data class ChangeRepeatMode constructor(val mode: RepeatMode) :
         MusicPlayerIntent
-
     data object EnableShuffleAndPlay : MusicPlayerIntent
     data object RevertShuffleAndPlayFromStart : MusicPlayerIntent
-
     data object MarkFavorite : MusicPlayerIntent
     data object UnmarkFavorite : MusicPlayerIntent
-
     data object ShowPlaylistList : MusicPlayerIntent
-
     data object HidePlaylistList : MusicPlayerIntent
-
     data object OpenCreatePlaylistSheet : MusicPlayerIntent
     data class UpdatePlaylistName(val name: String) : MusicPlayerIntent
-    data class CreatePlaylist(val name: String) : MusicPlayerIntent
+    data class CreatePlaylistAndAddSong(val name: String, val trackId: Long) : MusicPlayerIntent
     data object CloseCreatePlaylistSheet : MusicPlayerIntent
-
     data class AddTrackToPlaylist(val playlistMeta: PlaylistMeta, val trackId: Long) : MusicPlayerIntent
 
 }
@@ -554,6 +589,6 @@ sealed interface MusicPlayerIntent {
 sealed interface MusicPlayerSideEffect {
     data object SongAddedToFavorites : MusicPlayerSideEffect
     data object SongRemovedFromFavorites : MusicPlayerSideEffect
-
     data class OnSongAddedToPlaylist(val playlistName: String) : MusicPlayerSideEffect
+    data class PlaylistAlreadyExists(val playlistName: String) : MusicPlayerSideEffect
 }

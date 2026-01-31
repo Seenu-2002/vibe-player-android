@@ -125,6 +125,7 @@ class PlaylistViewModel constructor(
 
                 is PlaylistScreenIntent.OpenRenamePlaylistSheet -> {
                     _uiState.value = _uiState.value.copy(
+                        playlistName = intent.meta.playlist.name,
                         sheetState = SheetState.RenameSheet(intent.meta)
                     )
                 }
@@ -135,13 +136,15 @@ class PlaylistViewModel constructor(
                         intent.newName
                     )
                     _uiState.value = _uiState.value.copy(
-                        sheetState = null
+                        sheetState = null,
+                        playlistName = ""
                     )
                 }
 
                 PlaylistScreenIntent.CloseRenamePlaylistSheet -> {
                     _uiState.value = _uiState.value.copy(
-                        sheetState = null
+                        sheetState = null,
+                        playlistName = ""
                     )
                 }
 

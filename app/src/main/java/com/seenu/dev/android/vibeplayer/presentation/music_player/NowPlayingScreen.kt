@@ -106,6 +106,15 @@ fun SharedTransitionScope.NowPlayingScreen(
                     )
                 )
             }
+
+            is MusicPlayerSideEffect.PlaylistAlreadyExists -> {
+                snackBarHostState.showSnackbar(
+                    message = context.getString(
+                        R.string.playlist_already_exists,
+                        sideEffect.playlistName
+                    )
+                )
+            }
         }
     }
 
@@ -340,8 +349,9 @@ fun SharedTransitionScope.NowPlayingScreen(
                     )
                 },
                 onCreate = {
+                    val track = trackState?.track ?: return@CreatePlaylistBottomSheet
                     viewModel.onIntent(
-                        MusicPlayerIntent.CreatePlaylist(createPlaylistState.name)
+                        MusicPlayerIntent.CreatePlaylistAndAddSong(createPlaylistState.name, track.id)
                     )
                 }
             )
