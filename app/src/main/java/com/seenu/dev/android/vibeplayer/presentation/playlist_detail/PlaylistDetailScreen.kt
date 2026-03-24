@@ -190,7 +190,16 @@ fun PlaylistDetailContent(
         items(tracks.size) { index ->
             val track = tracks[index]
             MusicListCard(
-                track = track
+                track = track,
+                modifier = Modifier.clickable {
+                    playerViewModel.onIntent(
+                        MusicPlayerIntent.PlayTrack(
+                            trackId = track.id,
+                            trackUri = track.filePath
+                        )
+                    )
+                    openNowPlayingScreen()
+                }
             )
             if (index != tracks.lastIndex) {
                 HorizontalDivider(

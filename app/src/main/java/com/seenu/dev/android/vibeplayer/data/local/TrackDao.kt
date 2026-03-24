@@ -32,12 +32,12 @@ interface TrackDao {
     suspend fun getScannedTracks(offset: Int = 0, count: Int = 100): List<MusicTrackEntity>
 
     @Query(
-        "SELECT * FROM music_track_table WHERE trackId = :id LIMIT 1"
+        "SELECT * FROM music_track_table WHERE musicId = :id LIMIT 1"
     )
     suspend fun getTrackById(id: Long): MusicTrackEntity?
 
     @Query(
-        "SELECT * FROM music_track_table WHERE trackId = :id LIMIT 1"
+        "SELECT * FROM music_track_table WHERE musicId = :id LIMIT 1"
     )
     fun getTrackByIdFlow(id: Long): Flow<MusicTrackEntity?>
 
@@ -49,7 +49,7 @@ interface TrackDao {
     @Transaction
     suspend fun updateAllInsertedTracks(tracks: List<MusicTrackEntity>) {
         insert(tracks)
-        val ids = tracks.map { it.trackId }
+        val ids = tracks.map { it.musicId }
         deleteIfNotPresent(ids)
     }
 
@@ -60,20 +60,20 @@ interface TrackDao {
     suspend fun delete(entity: MusicTrackEntity)
 
     @Query(
-        "DELETE FROM music_track_table WHERE trackId IN (:ids)"
+        "DELETE FROM music_track_table WHERE musicId IN (:ids)"
     )
     suspend fun deleteByIds(ids: List<Long>)
 
     @Query(
-        "DELETE FROM music_track_table WHERE trackId NOT IN (:ids)"
+        "DELETE FROM music_track_table WHERE musicId NOT IN (:ids)"
     )
     suspend fun deleteIfNotPresent(ids: List<Long>)
 
-    @Query("DELETE FROM music_track_table WHERE trackId IN (:ids)")
+    @Query("DELETE FROM music_track_table WHERE musicId IN (:ids)")
     suspend fun deleteAll(ids: List<Long>)
 
     @Query(
-        "UPDATE music_track_table SET isFavorite = :isFavourite WHERE trackId = :trackId"
+        "UPDATE music_track_table SET isFavorite = :isFavourite WHERE musicId = :trackId"
     )
     suspend fun updateTrackFavourite(trackId: Long, isFavourite: Boolean)
 

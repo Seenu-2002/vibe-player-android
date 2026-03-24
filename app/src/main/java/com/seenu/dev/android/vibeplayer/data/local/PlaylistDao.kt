@@ -12,24 +12,24 @@ interface PlaylistDao {
 
     @Query("""
         SELECT t.* FROM music_track_table t
-        INNER JOIN playlist_track_cross_ref pc on t.trackId = pc.trackId
+        INNER JOIN playlist_track_cross_ref pc on t.musicId = pc.musicId
         WHERE pc.playlistId = :playlistId
-        ORDER BY pc.trackId
+        ORDER BY pc.musicId
     """)
     fun getTracksForPlaylistFlow(playlistId: Long): Flow<List<MusicTrackEntity>>
 
     @Query("""
         SELECT t.* FROM music_track_table t
-        INNER JOIN playlist_track_cross_ref pc on t.trackId = pc.trackId
+        INNER JOIN playlist_track_cross_ref pc on t.musicId = pc.musicId
         WHERE pc.playlistId = :playlistId
-        ORDER BY pc.trackId
+        ORDER BY pc.musicId
     """)
     fun getTracksForPlaylist(playlistId: Long): List<MusicTrackEntity>
 
     @Query("INSERT INTO playlists (name) VALUES (:playlistName)")
     suspend fun createPlaylist(playlistName: String): Long
 
-    @Query("INSERT OR IGNORE INTO playlist_track_cross_ref (playlistId, trackId) VALUES (:playlistId, :trackId)")
+    @Query("INSERT OR IGNORE INTO playlist_track_cross_ref (playlistId, musicId) VALUES (:playlistId, :trackId)")
     suspend fun addTrackToPlaylist(playlistId: Long, trackId: Long)
 
     @Transaction
@@ -44,9 +44,8 @@ interface PlaylistDao {
         """
         SELECT
             p.*,
-            COUNT(pc.trackId) AS songCount,
+            COUNT(pc.musicId) AS songCount,
     
-            t.trackId   AS firstTrack_trackId,
             t.musicId   AS firstTrack_musicId,
             t.name      AS firstTrack_name,
             t.path      AS firstTrack_path,
@@ -62,11 +61,11 @@ interface PlaylistDao {
             ON p.playlistId = pc.playlistId
     
         LEFT JOIN music_track_table t
-            ON t.trackId = (
-                SELECT pc2.trackId
+            ON t.musicId = (
+                SELECT pc2.musicId
                 FROM playlist_track_cross_ref pc2
                 WHERE pc2.playlistId = p.playlistId
-                ORDER BY pc2.trackId
+                ORDER BY pc2.musicId
                 LIMIT 1
             )
     
@@ -87,9 +86,8 @@ interface PlaylistDao {
     @Query("""
         SELECT
             p.*,
-            COUNT(pc.trackId) AS songCount,
+            COUNT(pc.musicId) AS songCount,
     
-            t.trackId   AS firstTrack_trackId,
             t.musicId   AS firstTrack_musicId,
             t.name      AS firstTrack_name,
             t.path      AS firstTrack_path,
@@ -105,11 +103,11 @@ interface PlaylistDao {
             ON p.playlistId = pc.playlistId
     
         LEFT JOIN music_track_table t
-            ON t.trackId = (
-                SELECT pc2.trackId
+            ON t.musicId = (
+                SELECT pc2.musicId
                 FROM playlist_track_cross_ref pc2
                 WHERE pc2.playlistId = p.playlistId
-                ORDER BY pc2.trackId
+                ORDER BY pc2.musicId
                 LIMIT 1
             )
             

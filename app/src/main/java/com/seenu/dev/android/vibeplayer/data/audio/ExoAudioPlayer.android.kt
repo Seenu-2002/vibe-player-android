@@ -1,10 +1,7 @@
 package com.seenu.dev.android.vibeplayer.data.audio
 
-import android.R.attr.mode
 import android.content.Context
-import android.net.Uri
 import android.os.Looper
-import android.provider.MediaStore
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
@@ -13,13 +10,12 @@ import androidx.media3.exoplayer.util.EventLogger
 import com.seenu.dev.android.vibeplayer.domain.audio.AudioPlayer
 import com.seenu.dev.android.vibeplayer.domain.audio.PlaybackState
 import com.seenu.dev.android.vibeplayer.domain.model.RepeatMode
-import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.receiveAsFlow
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import org.koin.core.annotation.Single
 import timber.log.Timber
-import java.io.File
 
 @Single(binds = [AudioPlayer::class])
 class ExoAudioPlayer constructor(
@@ -37,19 +33,19 @@ class ExoAudioPlayer constructor(
                 addListener(object : Player.Listener {
                     override fun onEvents(player: Player, events: Player.Events) {
                         if (events.contains(Player.EVENT_MEDIA_ITEM_TRANSITION)) {
-                            _playbackState.trySend(PlaybackState.TrackChange)
+                            _playbackState.tryEmit(PlaybackState.TrackChange)
                         }
 
                         if (events.contains(Player.EVENT_POSITION_DISCONTINUITY)) {
-                            _playbackState.trySend(PlaybackState.SeekbarJump)
+                            _playbackState.tryEmit(PlaybackState.SeekbarJump)
                         }
 
                         if (events.contains(Player.EVENT_SHUFFLE_MODE_ENABLED_CHANGED)) {
-                            _playbackState.trySend(PlaybackState.ShuffleModeChange)
+                            _playbackState.tryEmit(PlaybackState.ShuffleModeChange)
                         }
 
                         if (events.contains(Player.EVENT_REPEAT_MODE_CHANGED)) {
-                            _playbackState.trySend(PlaybackState.RepeatModeChange)
+                            _playbackState.tryEmit(PlaybackState.RepeatModeChange)
                         }
                     }
 
@@ -60,14 +56,18 @@ class ExoAudioPlayer constructor(
                         } else {
                             PlaybackState.Paused
                         }
-                        _playbackState.trySend(state)
+                        _playbackState.tryEmit(state)
                     }
                 })
             }
     }
 
-    private val _playbackState: Channel<PlaybackState> = Channel(Channel.BUFFERED)
-    override val playbackState: Flow<PlaybackState> = _playbackState.receiveAsFlow()
+    private val _playbackState = MutableSharedFlow<PlaybackState>(
+        replay = 1,
+        extraBufferCapacity = 10,
+        onBufferOverflow = BufferOverflow.DROP_OLDEST
+    )
+    override val playbackState: Flow<PlaybackState> = _playbackState.asSharedFlow()
 
     override val currentPositionMs: Long
         get() = player.currentPosition
@@ -198,9 +198,9 @@ class ExoAudioPlayer constructor(
         loadedTracks.addAll(paths)
     }
 
-    override fun getLoadedTracks(): List<MediaStore.Audio.Media> {
+    override fun getLoadedTracks(): List<String> {
         Timber.d("Getting loaded tracks")
-        return emptyList()
+        return loadedTracks.toList()
     }
 
     override fun shuffle(enable: Boolean) {

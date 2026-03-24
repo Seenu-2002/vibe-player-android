@@ -16,7 +16,7 @@ data class PlaylistEntity constructor(
 
 @Entity(
     tableName = "playlist_track_cross_ref",
-    primaryKeys = ["playlistId", "trackId"],
+    primaryKeys = ["playlistId", "musicId"],
     foreignKeys = [
         ForeignKey(
             entity = PlaylistEntity::class,
@@ -26,15 +26,15 @@ data class PlaylistEntity constructor(
         ),
         ForeignKey(
             entity = MusicTrackEntity::class,
-            parentColumns = ["trackId"],
-            childColumns = ["trackId"],
+            parentColumns = ["musicId"],
+            childColumns = ["musicId"],
             onDelete = ForeignKey.CASCADE
         )
     ],
 )
 data class PlaylistTrackCrossRef(
     val playlistId: Long,
-    val trackId: Long
+    val musicId: Long
 )
 
 data class PlaylistWithTracksEntity(
@@ -42,7 +42,7 @@ data class PlaylistWithTracksEntity(
     val playlist: PlaylistEntity,
     @Relation(
         parentColumn = "playlistId",
-        entityColumn = "trackId",
+        entityColumn = "musicId",
     )
     val tracks: List<MusicTrackEntity>
 )

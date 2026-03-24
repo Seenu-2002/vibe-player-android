@@ -22,7 +22,8 @@ class AppModule {
             context,
             VibePlayerDatabase::class.java,
             "vibe_player_database.db"
-        ).build()
+        ).addMigrations(VibePlayerDatabase.MIGRATION_1_2)
+            .build()
     }
 
     @Single
