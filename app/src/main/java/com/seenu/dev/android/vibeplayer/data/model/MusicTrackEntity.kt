@@ -9,8 +9,7 @@ import androidx.room.PrimaryKey
     tableName = "music_track_table",
 )
 data class MusicTrackEntity constructor(
-    @PrimaryKey(autoGenerate = true)
-    val trackId: Long,
+    @PrimaryKey(autoGenerate = false)
     val musicId: Long,
     @ColumnInfo(
         index = true

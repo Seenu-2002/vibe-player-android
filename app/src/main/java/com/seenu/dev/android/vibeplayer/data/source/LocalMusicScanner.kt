@@ -68,7 +68,6 @@ class LocalMusicScanner constructor(
             val path = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DATA)
             val albumId = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.ALBUM_ID)
 
-            var i = 1L
             while (cursor.moveToNext()) {
                 val id = cursor.getLong(idColumn)
                 val name = cursor.getString(nameColumn)
@@ -88,7 +87,6 @@ class LocalMusicScanner constructor(
                         size = size,
                         path = dataPath,
                         duration = duration,
-                        trackId = i++,
                         isFavorite = false
                     )
                 )

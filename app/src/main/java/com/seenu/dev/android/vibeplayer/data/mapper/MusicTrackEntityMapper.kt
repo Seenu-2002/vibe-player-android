@@ -6,8 +6,7 @@ import java.io.File
 
 fun MusicTrackEntity.toDomain(): Track {
     return Track(
-        id = this.trackId,
-        mediaId = this.musicId,
+        id = this.musicId,
         name = this.name,
         filePath = path,
         artist = this.artist,
@@ -21,8 +20,7 @@ fun MusicTrackEntity.toDomain(): Track {
 
 fun Track.toEntity(): MusicTrackEntity {
     return MusicTrackEntity(
-        trackId = this.id,
-        musicId = this.mediaId,
+        musicId = this.id,
         name = this.name,
         path = this.filePath,
         artist = this.artist,
